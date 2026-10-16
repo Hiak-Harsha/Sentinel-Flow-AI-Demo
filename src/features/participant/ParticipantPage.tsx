@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { showToast } from "@/design/components/Toast";
+import { useAuthStore } from "@/auth/authStore";
 import { useChannel, useRealtimeEvent } from "@/realtime/useRealtime";
 import {
   ArrowLeft,
@@ -98,17 +99,28 @@ export default function ParticipantPage() {
 
   // Restore stored session
   useEffect(() => {
-    const token = sessionStorage.getItem("sf_session_token");
-    const deviceId = sessionStorage.getItem("sf_device_fingerprint");
+    const token =
+      sessionStorage.getItem("sf_participant_token") ||
+      sessionStorage.getItem("sf_session_token");
+    const deviceId =
+      sessionStorage.getItem("sf_participant_device_id") ||
+      sessionStorage.getItem("sf_device_fingerprint");
     const alias = sessionStorage.getItem("sf_participant_alias") || "Red-Operator";
     const role = sessionStorage.getItem("sf_role");
     const savedCode = sessionStorage.getItem("sf_join_code");
     if (savedCode) setJoinCodeInput(savedCode);
 
-    if (token && deviceId && role === "participant") {
+    if (token && deviceId && (role === "participant" || useAuthStore.getState().role === "participant")) {
       setEnrolled({ joinCode: savedCode || "ACTIVE", alias, deviceId, token });
     }
   }, []);
+
+  // Auto-sync join code when session is loaded if user hasn't typed one
+  useEffect(() => {
+    if (sessionData?.session?.join_code && !joinCodeInput) {
+      setJoinCodeInput(sessionData.session.join_code);
+    }
+  }, [sessionData?.session?.join_code, joinCodeInput]);
 
   // Listen to WebSocket events for run progress and effects
   useRealtimeEvent("run.progress", (envelope) => {
@@ -146,7 +158,7 @@ export default function ParticipantPage() {
   });
 
   const session = sessionData?.session;
-  const currentPhase = session?.current_phase || "EXERCISE_OPEN";
+  const currentPhase = session?.phase || session?.current_phase || "EXERCISE_OPEN";
   const quotaLimit = sessionData?.authorization?.quota_per_participant || 10;
   const myUsedRuns = myRuns.length;
   const quotaRemaining = Math.max(0, quotaLimit - myUsedRuns);
@@ -155,25 +167,34 @@ export default function ParticipantPage() {
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joinCodeInput.trim()) {
-      showToast.error("Missing Code", "Please enter classroom join code.");
+    const effectiveCode = joinCodeInput.trim().toUpperCase();
+    const resolvedAlias = aliasInput.trim();
+
+    if (!effectiveCode) {
+      showToast.error("Validation Error", "Exact classroom room code is required.");
       return;
     }
-    const resolvedAlias = aliasInput.trim() || `Attacker-${Math.floor(100 + Math.random() * 900)}`;
+    if (!resolvedAlias) {
+      showToast.error("Validation Error", "Participant alias / call-sign is required.");
+      return;
+    }
 
     try {
-      const res = await api.joinSession(joinCodeInput.trim().toUpperCase(), resolvedAlias);
+      const res = await api.joinSession(effectiveCode, resolvedAlias);
+      const token = res.access_token || res.token || res.session_token;
+      if (!token) {
+        throw new Error("Server failed to issue participant credentials.");
+      }
       const enrolledData = {
-        joinCode: joinCodeInput.trim().toUpperCase(),
+        joinCode: effectiveCode,
         alias: res.alias || resolvedAlias,
-        deviceId: res.device_id || `pt_${Date.now().toString().slice(-6)}`,
-        token: res.token || res.session_token || "tok_participant",
+        deviceId: res.device_id || `Device-${Math.random().toString(16).slice(2, 8)}`,
+        token,
       };
-      sessionStorage.setItem("sf_role", "participant");
-      sessionStorage.setItem("sf_user", enrolledData.alias);
-      sessionStorage.setItem("sf_session_token", enrolledData.token);
-      sessionStorage.setItem("sf_device_fingerprint", enrolledData.deviceId);
+      await useAuthStore.getState().setParticipantToken(token);
+      sessionStorage.setItem("sf_participant_device_id", enrolledData.deviceId);
       sessionStorage.setItem("sf_participant_alias", enrolledData.alias);
+      sessionStorage.setItem("sf_join_code", enrolledData.joinCode);
       setEnrolled(enrolledData);
       showToast.success("Enrolled in Arena", `Welcome ${enrolledData.alias}!`);
     } catch (err: any) {
@@ -182,9 +203,10 @@ export default function ParticipantPage() {
   };
 
   const handleLeave = () => {
-    sessionStorage.removeItem("sf_session_token");
-    sessionStorage.removeItem("sf_device_fingerprint");
+    useAuthStore.getState().logoutParticipant();
+    sessionStorage.removeItem("sf_participant_device_id");
     sessionStorage.removeItem("sf_participant_alias");
+    sessionStorage.removeItem("sf_join_code");
     setEnrolled(null);
     setActiveRun(null);
     setTerminalLogs([]);
@@ -213,7 +235,14 @@ export default function ParticipantPage() {
     ]);
 
     try {
-      const res = await api.red.startRun(selectedScenario, null, requestsPerSec * durationSeconds);
+      const effectsCount = Math.min(requestsPerSec * durationSeconds, 50);
+      const res = await api.red.startRun(
+        selectedScenario,
+        null,
+        effectsCount,
+        durationSeconds,
+        requestsPerSec
+      );
       setActiveRun(res);
       showToast.success("Attack Launched", `Scenario ${selectedScenario} running under identity ${enrolled.alias}`);
       refetchMyRuns();
@@ -288,20 +317,31 @@ export default function ParticipantPage() {
                 <form onSubmit={handleJoin} className="space-y-4">
                   <Input
                     label="Classroom Room Code"
-                    placeholder="e.g. HAK-4921"
+                    placeholder={session?.join_code || "e.g. SF-CZPA"}
                     mono
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    helperText={session?.join_code ? `Current active room: ${session.join_code}` : "Provided by lab instructor"}
+                    helperText={session?.join_code ? `Active classroom room: ${session.join_code}` : "Provided by lab instructor or defaults to active room"}
                   />
 
-                  <Input
-                    label="Participant Alias"
-                    placeholder="e.g. ShadowHunter"
-                    value={aliasInput}
-                    onChange={(e) => setAliasInput(e.target.value)}
-                    helperText="Your pseudonym on the operator's detection board"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-[#f0f2f5]">Participant Alias</span>
+                      <button
+                        type="button"
+                        onClick={() => setAliasInput(`Attacker-${Math.floor(100 + Math.random() * 900)}`)}
+                        className="text-[10px] text-[#ffb454] hover:underline cursor-pointer font-mono"
+                      >
+                        Suggest call-sign
+                      </button>
+                    </div>
+                    <Input
+                      placeholder="e.g. ShadowHunter"
+                      value={aliasInput}
+                      onChange={(e) => setAliasInput(e.target.value)}
+                      helperText="Must be set prior to submitting join request"
+                    />
+                  </div>
 
                   <div className="p-3 rounded-lg bg-[#090c10] border border-[rgba(255,255,255,0.06)] space-y-1.5 text-xs font-mono">
                     <div className="text-[10px] text-[#9aa0a6] uppercase tracking-wider">Target Authorization</div>

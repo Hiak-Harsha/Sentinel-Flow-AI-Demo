@@ -45,12 +45,6 @@ def verify_operator_access(request: Request) -> None:
     )
 
     if not token:
-        # Dev shortcut strictly gated behind SENTINEL_ENV=dev AND DEV_ALLOW_LOOPBACK_BYPASS=True
-        if settings.is_dev and getattr(settings, "dev_allow_loopback_bypass", False):
-            client_ip = request.client.host if request.client else ""
-            if client_ip in ("127.0.0.1", "localhost", "::1", "testserver", "testclient"):
-                logger.warning("DEV_ALLOW_LOOPBACK_BYPASS active: granting operator access to %s", client_ip)
-                return
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required: operator privileges required.",
@@ -177,7 +171,7 @@ async def list_scenarios() -> list[dict[str, Any]]:
     return AVAILABLE_SCENARIOS
 
 
-@router.post("/consent")
+@router.post("/consent", dependencies=[Depends(verify_operator_access)])
 async def record_consent(req: ConsentRequest, request: Request) -> dict[str, Any]:
     """Record operator ownership confirmation for an allowlisted private target."""
     verify_operator_access(request)
@@ -205,8 +199,8 @@ async def get_consent_audit() -> list[dict[str, Any]]:
     return manager.consent_gate.get_audit_log()
 
 
-@router.post("/run")
-@router.post("/runs")
+@router.post("/run", dependencies=[Depends(verify_operator_access)])
+@router.post("/runs", dependencies=[Depends(verify_operator_access)])
 async def start_run(request: Request, req: dict[str, Any] | None = None) -> dict[str, Any]:
     """Deprecated: Operators are strictly defensive. Attack runs are participant-only via /api/v1/red/runs."""
     manager = get_run_manager()
@@ -222,7 +216,7 @@ async def start_run(request: Request, req: dict[str, Any] | None = None) -> dict
     )
 
 
-@router.post("/run/{run_id}/stop")
+@router.post("/run/{run_id}/stop", dependencies=[Depends(verify_operator_access)])
 async def stop_run(run_id: str, request: Request) -> dict[str, Any]:
     """Halt an active attack run."""
     verify_operator_access(request)
@@ -233,7 +227,7 @@ async def stop_run(run_id: str, request: Request) -> dict[str, Any]:
     return {"status": "stopped", "run_id": run_id}
 
 
-@router.post("/emergency-stop")
+@router.post("/emergency-stop", dependencies=[Depends(verify_operator_access)])
 async def emergency_stop(request: Request) -> dict[str, Any]:
     """Immediately halt ALL active runs and trip the circuit breaker."""
     verify_operator_access(request)
@@ -241,7 +235,7 @@ async def emergency_stop(request: Request) -> dict[str, Any]:
     return manager.emergency_stop()
 
 
-@router.post("/emergency-stop/reset")
+@router.post("/emergency-stop/reset", dependencies=[Depends(verify_operator_access)])
 async def reset_emergency_stop(request: Request) -> dict[str, Any]:
     """Reset the emergency stop circuit breaker."""
     verify_operator_access(request)

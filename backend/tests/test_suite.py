@@ -21,7 +21,9 @@ def test_end_to_end_classroom_flow():
         assert "threat_level" in overview
 
         # 2. Creating fresh demonstration session
-        sess_res = client.post("/api/sessions")
+        from app.auth.security import create_access_token
+        op_headers = {"Authorization": f"Bearer {create_access_token(identity_id='op_admin', alias='Admin', role='operator')}"}
+        sess_res = client.post("/api/sessions", headers=op_headers)
         assert sess_res.status_code == 200
         sess = sess_res.json()
         join_code = sess["join_code"]
@@ -37,8 +39,9 @@ def test_end_to_end_classroom_flow():
 
         # 4. Generating normal baseline traffic
         for p in [p1, p2, p3]:
+            pt_headers = {"Authorization": f"Bearer {p.get('access_token') or p.get('token')}"}
             for action in ["fetch_status", "query_records", "view_profile"]:
-                res = client.post("/api/activity", json={
+                res = client.post("/api/activity", headers=pt_headers, json={
                     "device_id": p["device_id"],
                     "action": action,
                     "is_burst": False,
@@ -51,13 +54,14 @@ def test_end_to_end_classroom_flow():
         assert "threat_level" in status
 
         # 5. Set Bob as controlled stress target
-        target_res = client.post("/api/sessions/controlled-target", json={"device_id": p3["device_id"]}).json()
+        target_res = client.post("/api/sessions/controlled-target", headers=op_headers, json={"device_id": p3["device_id"]}).json()
         assert target_res["controlled_target"] == p3["device_id"]
 
         # 6. Bob executes controlled stress burst
+        p3_headers = {"Authorization": f"Bearer {p3.get('access_token') or p3.get('token')}"}
         burst_res = None
         for _ in range(20):
-            burst_res = client.post("/api/activity", json={
+            burst_res = client.post("/api/activity", headers=p3_headers, json={
                 "device_id": p3["device_id"],
                 "action": "stress_burst",
                 "is_burst": True,
@@ -72,7 +76,7 @@ def test_end_to_end_classroom_flow():
         assert "is_threat" in eval_bob or "state" in eval_bob
 
         # 7. Recovery phase
-        rec_res = client.post("/api/activity", json={
+        rec_res = client.post("/api/activity", headers=p3_headers, json={
             "device_id": p3["device_id"],
             "action": "dashboard_view",
             "is_burst": False,

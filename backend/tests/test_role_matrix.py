@@ -222,10 +222,20 @@ def test_client_supplied_identity_header_spoofing_prevented():
 # ============================================================================
 
 def test_participant_cannot_read_other_participant_runs(other_participant_token: str):
-    """Participant A must receive 403 Forbidden when attempting to view Participant B's run.
-
-    Expected to fail in Phase 0 because red endpoints return 404 instead of 403.
-    """
+    """Participant A must receive 403 Forbidden when attempting to view Participant B's run."""
+    from app.orchestrator.run_manager import AttackRun
+    from app.orchestrator.routes import get_run_manager
+    rm = get_run_manager()
+    rm._runs["run_maya_12345"] = AttackRun(
+        run_id="run_maya_12345",
+        scenario="credential_stuffing",
+        target_origin="http://127.0.0.1:8000",
+        status="COMPLETED",
+        progress_percent=100.0,
+        launched_by="participant",
+        participant_identity_id="pt_maya_01",
+        quota_limit=50,
+    )
     with TestClient(app) as client:
         headers_b = {"Authorization": f"Bearer {other_participant_token}"}
         resp = client.get("/api/v1/red/runs/run_maya_12345", headers=headers_b)

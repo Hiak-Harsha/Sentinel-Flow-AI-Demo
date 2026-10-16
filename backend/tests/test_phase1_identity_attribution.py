@@ -284,9 +284,11 @@ def test_operator_can_suspend_participant(
 ):
     """Operator can suspend a participant."""
     # Join participant first
+    curr = client.get("/api/sessions/current").json()
+    active_code = curr.get("session", {}).get("join_code", "ACTIVE")
     join_resp = client.post(
         "/api/v1/sessions/join",
-        json={"join_code": "SF-DEMO", "alias": "Charlie"},
+        json={"join_code": active_code, "alias": "Charlie"},
     )
     assert join_resp.status_code == 200
     participant_id = join_resp.json()["id"]

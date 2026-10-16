@@ -7,6 +7,8 @@ import { Skeleton } from "@/design/components/Skeleton";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { api } from "@/lib/api";
 
+import { RequireRole } from "@/auth/RequireRole";
+
 // Lazy load route screens for route-level code splitting (budget <= 250KB gzipped)
 const Landing = lazy(() => import("@/features/landing/LandingPage"));
 const DesignSystemPreview = lazy(() => import("@/pages/DesignSystemPreview"));
@@ -108,7 +110,13 @@ export default function App() {
               <Route path="/participant" element={<Navigate to="/join" replace />} />
 
               {/* Main Operator Shell */}
-              <Route element={<AppLayout />}>
+              <Route
+                element={
+                  <RequireRole allowedRoles={["operator", "admin", "analyst"]}>
+                    <AppLayout />
+                  </RequireRole>
+                }
+              >
                 <Route path="/overview" element={<OverviewPage />} />
                 <Route path="/alerts" element={<AlertsPage />} />
                 <Route path="/alerts/:id" element={<AlertsPage />} />

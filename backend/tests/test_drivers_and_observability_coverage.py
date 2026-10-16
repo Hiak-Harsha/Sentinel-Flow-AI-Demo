@@ -243,6 +243,9 @@ def test_orchestrator_routes_full_lifecycle():
 
 def test_detection_routes_full_lifecycle():
     """Verify detection API route coverage under TestClient lifespan."""
+    from app.auth.security import create_access_token
+    op_headers = {"Authorization": f"Bearer {create_access_token(identity_id='op_test', alias='Operator', role='operator')}"}
+
     with TestClient(app) as client:
         # 1. Detection engine status
         res_status = client.get("/api/detection/status")
@@ -259,7 +262,7 @@ def test_detection_routes_full_lifecycle():
         res_baseline = client.get("/api/detection/baseline")
         assert res_baseline.status_code == 200
 
-        res_cal = client.post("/api/detection/baseline/calibrate")
+        res_cal = client.post("/api/detection/baseline/calibrate", headers=op_headers)
         assert res_cal.status_code == 200
         assert "status" in res_cal.json()
 
@@ -279,6 +282,7 @@ def test_detection_routes_full_lifecycle():
         # 6. Alert disposition updates
         res_disp = client.post(
             "/api/detection/alerts/alert_sample_01/disposition",
+            headers=op_headers,
             json={"disposition": "INVESTIGATING", "analyst_notes": "Triage verified in unit test"},
         )
         assert res_disp.status_code == 200

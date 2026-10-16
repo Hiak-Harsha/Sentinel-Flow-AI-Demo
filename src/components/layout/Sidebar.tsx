@@ -19,6 +19,7 @@ import { Tag } from "@/design/components/Tag";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/realtime/queryClient";
 import { api } from "@/lib/api";
+import { useAuthStore } from "@/auth/authStore";
 
 export interface SidebarProps {
   collapsed?: boolean;
@@ -43,11 +44,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ? alerts.filter((a) => (a.status || "ACTIVE").toUpperCase() === "ACTIVE").length
     : 0;
 
-  const role = typeof sessionStorage !== "undefined"
-    ? (sessionStorage.getItem("sf_role") || "operator")
-    : "operator";
-
-  const isOperator = role === "operator";
+  const role = useAuthStore((s) => s.role);
+  const isOperator = role === "operator" || role === "admin" || role === "analyst";
 
   const operatorNavItems = [
     { to: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -59,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badgeColor: "bg-[#f4526b] text-[#ffffff]",
     },
     { to: "/attack-console", label: "Red Team Activity", icon: Swords },
+    { to: "/join", label: "Participant Portal", icon: Users },
     { to: "/models", label: "Model Registry", icon: Cpu },
     { to: "/analytics", label: "Analytics", icon: BarChart3 },
     { to: "/devices", label: "Network Topology", icon: Network },

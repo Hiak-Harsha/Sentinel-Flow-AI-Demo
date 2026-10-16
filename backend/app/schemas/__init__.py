@@ -7,6 +7,7 @@ from .sessions import (
     CreateSessionRequest,
     JoinSessionRequest,
     ParticipantModel,
+    ParticipantPublic,
     ReplayEventRequest,
     SessionModel,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "SessionModel",
     "JoinSessionRequest",
     "ParticipantModel",
+    "ParticipantPublic",
     "ControlledTargetRequest",
     "ActivityRequest",
     "ReplayEventRequest",

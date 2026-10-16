@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.auth.dependencies import Actor, UserContext, get_current_user, require_role
 from app.schemas.sessions import (
     ActivityRequest,
     ControlledTargetRequest,
     CreateSessionRequest,
     JoinSessionRequest,
     ParticipantModel,
+    ParticipantPublic,
     SessionModel,
 )
 
@@ -18,7 +20,11 @@ router = APIRouter(tags=["Sessions"])
 
 
 @router.post("/sessions", response_model=SessionModel, summary="Create a new classroom session")
-async def create_session(request: Request, body: CreateSessionRequest | None = None) -> dict[str, Any]:
+async def create_session(
+    request: Request,
+    body: CreateSessionRequest | None = None,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     sessions = request.app.state.sessions
     session = await sessions.create_session_async()
     ws_mgr = getattr(request.app.state, "ws_manager", None)
@@ -36,7 +42,7 @@ async def get_current_session(request: Request) -> dict[str, Any]:
     event_store = request.app.state.event_store
 
     session = sessions.get_current_session()
-    participants = sessions.get_participants()
+    participants = sessions.get_public_participants()
     det_status = detection_engine.get_status()
     telemetry_snap = pipeline.compute_network_snapshot()
     recent_events = event_store.list_recent_events(limit=25)
@@ -61,6 +67,7 @@ async def join_session(request: Request, body: JoinSessionRequest) -> dict[str, 
 
     try:
         participant = await sessions.join_participant_async(body.join_code, body.alias)
+        public_p = sessions.to_public_participant(participant)
         traffic_logger.log(
             identity_id=participant["device_id"],
             method="POST",
@@ -76,7 +83,7 @@ async def join_session(request: Request, body: JoinSessionRequest) -> dict[str, 
                 event_type="participant.joined",
                 channel="public",
                 data={
-                    "participant": participant,
+                    "participant": public_p,
                     "session": sessions.get_current_session(),
                 },
             )
@@ -86,12 +93,29 @@ async def join_session(request: Request, body: JoinSessionRequest) -> dict[str, 
 
 
 @router.get("/sessions/participants", summary="List all active participants in current session")
-async def get_participants(request: Request) -> dict[str, Any]:
-    return {"participants": request.app.state.sessions.get_participants()}
+async def get_participants(
+    request: Request,
+    user: UserContext = Depends(get_current_user),
+) -> dict[str, Any]:
+    if not user.authenticated or user.role == "anonymous":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to view participant list.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    sessions = request.app.state.sessions
+    if user.role in ("operator", "analyst", "admin"):
+        return {"participants": sessions.get_public_participants()}
+    own = sessions.get_participant(user.identity_id)
+    return {"participants": [sessions.to_public_participant(own)] if own else []}
 
 
 @router.post("/sessions/controlled-target", summary="Designate or clear controlled target device")
-async def set_controlled_target(request: Request, body: ControlledTargetRequest) -> dict[str, Any]:
+async def set_controlled_target(
+    request: Request,
+    body: ControlledTargetRequest,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     sessions = request.app.state.sessions
     sessions.set_controlled_target(body.device_id)
     session = sessions.get_current_session()
@@ -102,9 +126,14 @@ async def set_controlled_target(request: Request, body: ControlledTargetRequest)
 
 
 @router.post("/activity", summary="Ingest participant synthetic web application activity")
-async def record_activity(request: Request, body: ActivityRequest) -> dict[str, Any]:
+async def record_activity(
+    request: Request,
+    body: ActivityRequest,
+    actor: Actor = Depends(require_role("participant", "operator", "admin")),
+) -> dict[str, Any]:
     traffic_logger = request.app.state.traffic_logger
     target_url = getattr(request.app.state, "default_target_url", "http://127.0.0.1:8000/lab-target")
+    device_id = actor.identity_id if actor.role == "participant" else (body.device_id or actor.identity_id)
 
     path_map = {
         "fetch_status": "/api/status",

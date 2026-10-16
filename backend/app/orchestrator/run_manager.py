@@ -61,17 +61,6 @@ class RunManager:
         self.zap_driver = ZapDriver(enforcer, traffic_logger=traffic_logger)
 
         self._runs: dict[str, AttackRun] = {}
-        # Pre-seed a completed test run attributed to Maya for participant isolation verification
-        self._runs["run_maya_12345"] = AttackRun(
-            run_id="run_maya_12345",
-            scenario="credential_stuffing",
-            target_origin="http://127.0.0.1:8000",
-            status="COMPLETED",
-            progress_percent=100.0,
-            launched_by="participant",
-            participant_identity_id="pt_maya_01",
-            quota_limit=50,
-        )
         self.runs_file = Path(state_file).parent / "lab_runs.json" if state_file else (RUNTIME_DIR / "lab_runs.json")
         self._load_runs()
         self._stop_events: dict[str, asyncio.Event] = {}

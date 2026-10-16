@@ -256,14 +256,18 @@ async def test_replay_and_sensor_api_endpoints():
             assert "available_scenarios" in data
             assert "benign_baseline" in data["available_scenarios"]
 
+            from app.auth.security import create_access_token
+            op_headers = {"Authorization": f"Bearer {create_access_token(identity_id='op_test', alias='Operator', role='operator')}"}
+
             # Start and stop replay
             start_res = await client.post(
                 "/api/v1/replay/start",
+                headers=op_headers,
                 json={"scenario": "benign_baseline", "speed_multiplier": 5.0, "loop": False},
             )
             assert start_res.status_code == 200
 
-            stop_res = await client.post("/api/v1/replay/stop")
+            stop_res = await client.post("/api/v1/replay/stop", headers=op_headers)
             assert stop_res.status_code == 200
 
             # Host sensor status and sample

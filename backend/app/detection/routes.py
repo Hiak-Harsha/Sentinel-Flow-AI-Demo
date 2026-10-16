@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
+from app.auth.dependencies import Actor, require_role
 from app.detection.engine import DetectionEngine
 
 router = APIRouter(prefix="/api/detection", tags=["Detection"])
@@ -72,7 +73,10 @@ async def get_alert_history(limit: int = 50) -> list[dict[str, Any]]:
 
 
 @router.post("/alerts/{alert_id}/resolve")
-async def resolve_alert(alert_id: str) -> dict[str, Any]:
+async def resolve_alert(
+    alert_id: str,
+    actor: Actor = Depends(require_role("analyst", "operator", "admin")),
+) -> dict[str, Any]:
     """Mark an alert as resolved."""
     engine = get_detection_engine()
     success = engine.alerts.resolve_alert(alert_id)
@@ -84,7 +88,11 @@ async def resolve_alert(alert_id: str) -> dict[str, Any]:
 
 
 @router.post("/alerts/{alert_id}/disposition")
-async def update_disposition(alert_id: str, req: DispositionRequest) -> dict[str, Any]:
+async def update_disposition(
+    alert_id: str,
+    req: DispositionRequest,
+    actor: Actor = Depends(require_role("analyst", "operator", "admin")),
+) -> dict[str, Any]:
     """Update formal analyst triage disposition."""
     engine = get_detection_engine()
     if req.disposition == "RESOLVED":
@@ -110,7 +118,9 @@ async def get_baseline() -> dict[str, Any]:
 
 @router.post("/baseline/calibrate")
 @router.post("/baseline")
-async def calibrate_baseline() -> dict[str, Any]:
+async def calibrate_baseline(
+    actor: Actor = Depends(require_role("analyst", "operator", "admin")),
+) -> dict[str, Any]:
     """Trigger baseline calibration by fitting empirical distribution on observed normal traffic."""
     engine = get_detection_engine()
 

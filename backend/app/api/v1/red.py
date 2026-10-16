@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.auth.dependencies import Actor, require_role
+from app.config import settings
 from app.orchestrator.allowlist_enforcer import SecurityError
 from app.orchestrator.routes import get_run_manager
 from app.services.session_service import get_session_service
@@ -45,19 +46,19 @@ class StartRedRunRequest(BaseModel):
     effects_max: int | None = Field(
         default=None,
         ge=1,
-        le=50,
+        le=1000,
         description="Maximum request effects / accounts to test in this run.",
     )
     duration_seconds: int | None = Field(
         default=None,
-        ge=5,
-        le=30,
+        ge=1,
+        le=120,
         description="Duration cap for volumetric or load scenarios.",
     )
     requests_per_second: int | None = Field(
         default=None,
         ge=1,
-        le=25,
+        le=100,
         description="Rate limit cap for requests per second.",
     )
 

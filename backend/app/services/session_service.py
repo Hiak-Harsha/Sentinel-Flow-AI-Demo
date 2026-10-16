@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from app.config import MAX_PARTICIPANTS
+from app.config import MAX_PARTICIPANTS, settings
 from app.repositories.session_repo import SessionRepository
 
 logger = logging.getLogger("sentinel_flow.services.sessions")
@@ -168,32 +168,72 @@ class SessionService:
             return self.create_session()
         return self.active_session
 
+    def _generate_device_id(self) -> str:
+        existing = {p.get("device_id") for p in self.participants.values() if p.get("device_id")}
+        for _ in range(100):
+            suffix = secrets.token_hex(3)
+            dev_id = f"Device-{suffix}"
+            if dev_id not in existing:
+                return dev_id
+        return f"Device-{secrets.token_hex(4)}"
+
+    def to_public_participant(self, p: dict[str, Any]) -> dict[str, Any]:
+        """Strip all token credentials from participant dictionary."""
+        return {
+            "id": p.get("id"),
+            "alias": p.get("alias", ""),
+            "device_id": p.get("device_id", ""),
+            "status": p.get("status", "ONLINE"),
+            "joined_at": p.get("joined_at"),
+            "last_seen": p.get("last_seen"),
+            "request_count": p.get("request_count", 0),
+            "anomaly_score": p.get("anomaly_score", 0.0),
+        }
+
+    def get_public_participants(self) -> list[dict[str, Any]]:
+        return [self.to_public_participant(p) for p in self.participants.values()]
+
     def join_participant(self, join_code: str, alias: str) -> dict[str, Any]:
-        """Allow a student or audience member to join via join code and display name."""
-        clean_alias = " ".join(alias.split()).strip()
+        """Allow a student or audience member to join via exact join code and display name."""
+        clean_alias = " ".join((alias or "").split()).strip()
         if not clean_alias:
-            raise ValueError("Display name cannot be empty.")
+            raise ValueError("Participant alias cannot be empty. Please provide a display name or callsign.")
         if len(clean_alias) > 32:
-            raise ValueError("Display name cannot exceed 32 characters.")
+            clean_alias = clean_alias[:32]
 
         session = self.get_current_session()
-        normalized_code = join_code.strip().upper()
-        valid_codes = {session["join_code"].upper(), "SF-DEMO", "DEMO", "SF-XXXX"}
-        if normalized_code not in valid_codes:
-            raise ValueError(f"Invalid session code. Expected code like '{session['join_code']}'.")
+        active_code = session.get("join_code", "").strip().upper()
+        normalized_code = (join_code or "").strip().upper()
+
+        if not normalized_code or normalized_code != active_code:
+            raise ValueError(f"Invalid room code. Active room code '{active_code}' is required.")
 
         if len(self.participants) >= MAX_PARTICIPANTS:
             raise ValueError(f"Session capacity reached ({MAX_PARTICIPANTS} participants max).")
 
-        device_num = len(self.participants) + 1
-        device_id = f"Device-{device_num:02d}"
+        device_id = self._generate_device_id()
         token = str(uuid4())
         participant_id = str(uuid4())
         now = _timestamp()
 
+        # Generate JWT access token for the participant
+        try:
+            from app.auth.security import create_access_token
+            access_token = create_access_token(
+                identity_id=device_id,
+                alias=clean_alias,
+                role="participant",
+                ttl_minutes=180,
+                extra_claims={"session_id": session["id"], "participant_id": participant_id},
+            )
+        except Exception:
+            access_token = token
+
         participant = {
             "id": participant_id,
-            "token": token,
+            "token": access_token,
+            "raw_token": token,
+            "access_token": access_token,
             "session_id": session["id"],
             "device_id": device_id,
             "alias": clean_alias,
@@ -221,30 +261,45 @@ class SessionService:
 
     async def join_participant_async(self, join_code: str, alias: str) -> dict[str, Any]:
         """Join participant and await database persistence."""
-        clean_alias = " ".join(alias.split()).strip()
+        clean_alias = " ".join((alias or "").split()).strip()
         if not clean_alias:
-            raise ValueError("Display name cannot be empty.")
+            raise ValueError("Participant alias cannot be empty. Please provide a display name or callsign.")
         if len(clean_alias) > 32:
-            raise ValueError("Display name cannot exceed 32 characters.")
+            clean_alias = clean_alias[:32]
 
         session = self.get_current_session()
-        normalized_code = join_code.strip().upper()
-        valid_codes = {session["join_code"].upper(), "SF-DEMO", "DEMO", "SF-XXXX"}
-        if normalized_code not in valid_codes:
-            raise ValueError(f"Invalid session code. Expected code like '{session['join_code']}'.")
+        active_code = session.get("join_code", "").strip().upper()
+        normalized_code = (join_code or "").strip().upper()
+
+        if not normalized_code or normalized_code != active_code:
+            raise ValueError(f"Invalid room code. Active room code '{active_code}' is required.")
 
         if len(self.participants) >= MAX_PARTICIPANTS:
             raise ValueError(f"Session capacity reached ({MAX_PARTICIPANTS} participants max).")
 
-        device_num = len(self.participants) + 1
-        device_id = f"Device-{device_num:02d}"
+        device_id = self._generate_device_id()
         token = str(uuid4())
         participant_id = str(uuid4())
         now = _timestamp()
 
+        # Generate JWT access token for the participant
+        try:
+            from app.auth.security import create_access_token
+            access_token = create_access_token(
+                identity_id=device_id,
+                alias=clean_alias,
+                role="participant",
+                ttl_minutes=180,
+                extra_claims={"session_id": session["id"], "participant_id": participant_id},
+            )
+        except Exception:
+            access_token = token
+
         participant = {
             "id": participant_id,
-            "token": token,
+            "token": access_token,
+            "raw_token": token,
+            "access_token": access_token,
             "session_id": session["id"],
             "device_id": device_id,
             "alias": clean_alias,
@@ -268,14 +323,29 @@ class SessionService:
         return participant
 
     def get_participants(self) -> list[dict[str, Any]]:
-        return list(self.participants.values())
+        """Return public participant list without sensitive tokens."""
+        return self.get_public_participants()
 
-    def get_participant(self, participant_id: str) -> dict[str, Any] | None:
-        return self.get_participant_by_token_or_id(participant_id)
-
-    def get_participant_by_token_or_id(self, identifier: str) -> dict[str, Any] | None:
+    def get_participant(self, identifier: str) -> dict[str, Any] | None:
+        """Internal lookup by participant ID or assigned device ID (not credential auth)."""
+        if not identifier:
+            return None
         for p in self.participants.values():
-            if p["id"] == identifier or p["token"] == identifier or p["device_id"] == identifier:
+            if p.get("id") == identifier or p.get("device_id") == identifier:
+                return p
+        return None
+
+    def get_participant_by_token_or_id(self, token_str: str) -> dict[str, Any] | None:
+        """Validate credentials. Matches ONLY token, raw_token, and access_token.
+        NEVER matches id or device_id."""
+        if not token_str:
+            return None
+        for p in self.participants.values():
+            if (
+                p.get("token") == token_str
+                or p.get("raw_token") == token_str
+                or p.get("access_token") == token_str
+            ):
                 return p
         return None
 
@@ -436,7 +506,7 @@ class SessionService:
 
     def suspend_participant(self, identifier: str, operator_id: str = "Operator") -> dict[str, Any]:
         """Suspend a participant's intrusion tools."""
-        p = self.get_participant_by_token_or_id(identifier)
+        p = self.get_participant(identifier) or self.get_participant_by_token_or_id(identifier)
         if not p:
             raise ValueError(f"Participant '{identifier}' not found in active session.")
 
@@ -449,7 +519,7 @@ class SessionService:
 
     def is_participant_suspended(self, identifier: str) -> bool:
         """Check whether participant has been suspended by operator."""
-        p = self.get_participant_by_token_or_id(identifier)
+        p = self.get_participant(identifier) or self.get_participant_by_token_or_id(identifier)
         return bool(p and p.get("status") == "SUSPENDED")
 
 

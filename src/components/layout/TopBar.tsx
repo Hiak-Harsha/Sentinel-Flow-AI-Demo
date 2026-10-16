@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   Menu,
   Search,
@@ -7,6 +8,7 @@ import {
   Shield,
   Layers,
   ChevronRight,
+  ExternalLink,
 } from "lucide-react";
 import { SeverityBadge } from "@/design/components/SeverityBadge";
 import { ConnectionIndicator } from "@/design/components/ConnectionIndicator";
@@ -15,6 +17,7 @@ import { Kbd } from "@/design/components/Kbd";
 import { Pill } from "@/design/components/Pill";
 import { StatusDot } from "@/design/components/StatusDot";
 import { useRealtimeConnection } from "@/realtime/useRealtime";
+import { useAuthStore } from "@/auth/authStore";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/realtime/queryClient";
 import { api } from "@/lib/api";
@@ -50,14 +53,12 @@ export const TopBar: React.FC<TopBarProps> = ({
     queryFn: () => api.getSession().catch(() => null),
   });
 
-  const role = typeof sessionStorage !== "undefined"
-    ? (sessionStorage.getItem("sf_role") || "operator")
-    : "operator";
-  const user = typeof sessionStorage !== "undefined"
-    ? (sessionStorage.getItem("sf_user") || (role === "operator" ? "operator-01" : "red-team-alpha"))
-    : "operator-01";
+  const authRole = useAuthStore((s) => s.role);
+  const authAlias = useAuthStore((s) => s.alias);
+  const role = authRole !== "anonymous" ? authRole : (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sf_role") || "anonymous" : "anonymous");
+  const user = authAlias || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sf_user") || "Analyst" : "Analyst");
 
-  const isOperator = role === "operator";
+  const isOperator = role === "operator" || role === "admin" || role === "analyst";
   const joinCode = sessionData?.session?.join_code;
   const sessionId = sessionData?.session?.session_id || "SESSION-01";
   const activePhase = sessionData?.session?.current_phase || "PHASE-02";
@@ -152,21 +153,31 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Active Classroom Join Code (only on lg+ where space permits) */}
         {joinCode && (
-          <button
-            type="button"
-            onClick={() => {
-              if (navigator.clipboard) {
-                navigator.clipboard.writeText(joinCode);
-                showToast.info("Join Code Copied", `Share ${joinCode} with students.`);
-              }
-            }}
-            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2d1f0b] border border-[#fe9a00]/30 text-[#ffb454] hover:border-[#fe9a00]/60 text-xs font-mono font-medium transition-colors cursor-pointer shrink-0"
-            title="Click to copy participant join code"
-          >
-            <span className="text-[10px] text-[#9aa0a6] uppercase">ROOM:</span>
-            <span className="font-bold">{joinCode}</span>
-            <Copy className="w-3 h-3 text-[#fe9a00]" />
-          </button>
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (navigator.clipboard) {
+                  navigator.clipboard.writeText(joinCode);
+                  showToast.info("Join Code Copied", `Share ${joinCode} with students.`);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2d1f0b] border border-[#fe9a00]/30 text-[#ffb454] hover:border-[#fe9a00]/60 text-xs font-mono font-medium transition-colors cursor-pointer"
+              title="Click to copy participant join code"
+            >
+              <span className="text-[10px] text-[#9aa0a6] uppercase">ROOM:</span>
+              <span className="font-bold">{joinCode}</span>
+              <Copy className="w-3 h-3 text-[#fe9a00]" />
+            </button>
+            <Link
+              to="/join"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#16181c] border border-[rgba(255,255,255,0.1)] hover:border-[#fe9a00]/50 text-[#f0f2f5] hover:text-[#ffb454] text-xs font-mono transition-colors"
+              title="Open Participant Portal"
+            >
+              <span>Arena</span>
+              <ExternalLink className="w-3 h-3 text-[#9aa0a6]" />
+            </Link>
+          </div>
         )}
 
         {/* Global Threat Level */}

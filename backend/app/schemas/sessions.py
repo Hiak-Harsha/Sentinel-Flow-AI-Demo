@@ -27,12 +27,25 @@ class JoinSessionRequest(BaseModel):
 class ParticipantModel(BaseModel):
     id: str | None = None
     token: str | None = None
+    access_token: str | None = None
+    session_id: str | None = None
     device_id: str
     alias: str
     role: str = "participant"
     joined_at: str | None = None
     last_seen: str | None = None
     request_count: int = 0
+
+
+class ParticipantPublic(BaseModel):
+    id: str | None = None
+    alias: str
+    device_id: str
+    status: str = "ONLINE"
+    joined_at: str | None = None
+    last_seen: str | None = None
+    request_count: int = 0
+    anomaly_score: float = 0.0
 
 
 class ControlledTargetRequest(BaseModel):

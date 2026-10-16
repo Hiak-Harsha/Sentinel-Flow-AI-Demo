@@ -51,8 +51,11 @@ async def test_state_survives_backend_restart():
     # =========================================================================
     async with app.router.lifespan_context(app):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            from app.auth.security import create_access_token
+            op_headers = {"Authorization": f"Bearer {create_access_token(identity_id='op_admin', alias='Admin', role='operator')}"}
+
             # 1. Create a new classroom session
-            res_create = await client.post("/api/v1/sessions")
+            res_create = await client.post("/api/v1/sessions", headers=op_headers)
             assert res_create.status_code == 200, res_create.text
             session_data = res_create.json()
             session_id = session_data["id"]
@@ -106,7 +109,7 @@ async def test_state_survives_backend_restart():
             assert curr_body["session"]["join_code"] == join_code
 
             # 2. Verify participant survived
-            res_part = await client2.get("/api/v1/sessions/participants")
+            res_part = await client2.get("/api/v1/sessions/participants", headers=op_headers)
             assert res_part.status_code == 200
             participants = res_part.json()["participants"]
             alice = next((p for p in participants if p["id"] == participant_id or p["alias"] == "Alice SecOps"), None)

@@ -120,9 +120,27 @@ async def get_current_user(
                 token_type="opaque",
                 session_id=getattr(session, "session_id", None),
             )
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Opaque session manager validation error: %s", exc)
 
+    # 3. Check SessionService for participant tokens
+    try:
+        sessions = getattr(request.app.state, "sessions", None)
+        if sessions:
+            p = sessions.get_participant_by_token_or_id(raw_token)
+            if p:
+                return UserContext(
+                    identity_id=p.get("device_id") or p.get("id"),
+                    alias=p.get("alias", "Participant"),
+                    role="participant",
+                    authenticated=True,
+                    token_type="opaque",
+                    session_id=p.get("session_id"),
+                )
+    except Exception as exc:
+        logger.warning("Error checking participant token in session service: %s", exc)
+
+    logger.warning("Rejecting invalid or unrecognized authentication token.")
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or unverified authentication token.",

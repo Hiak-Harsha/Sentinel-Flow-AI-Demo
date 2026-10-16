@@ -1,5 +1,6 @@
 import React, { useState, Suspense, lazy } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { Shield, Zap, Swords, Lock, Eye, EyeOff, X, ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/design/components/Button";
 import { Tag } from "@/design/components/Tag";
@@ -8,6 +9,7 @@ import { Input } from "@/design/components/Input";
 import { Card, CardContent } from "@/design/components/Card";
 import { api } from "@/lib/api";
 import { showToast } from "@/design/components/Toast";
+import { useAuthStore } from "@/auth/authStore";
 
 // Lazy load the hero architecture stream animation
 const LandingHeroAnimation = lazy(() =>
@@ -24,15 +26,25 @@ export default function LandingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [quickJoinCode, setQuickJoinCode] = useState("");
 
+  const { data: sessionData } = useQuery({
+    queryKey: ["session", "landing"],
+    queryFn: () => api.getSession().catch(() => null),
+  });
+
+  const activeJoinCode = sessionData?.session?.join_code || "SF-DEMO";
+
   const handleOperatorLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanCode = passcode.trim();
+    if (!cleanCode) {
+      showToast.error("Validation Error", "Operator passcode is required");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const res = await api.operatorLogin(passcode.trim() || "SF-OPERATOR-2026");
-      sessionStorage.setItem("sf_role", "operator");
-      sessionStorage.setItem("sf_user", "operator-01");
+      const res = await api.operatorLogin(cleanCode);
       if (res?.token) {
-        sessionStorage.setItem("sf_session_token", res.token);
+        await useAuthStore.getState().setOperatorToken(res.token);
       }
       setShowLoginModal(false);
       navigate("/overview");
@@ -46,9 +58,8 @@ export default function LandingPage() {
   const handleJoinParticipant = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     sessionStorage.setItem("sf_role", "participant");
-    if (quickJoinCode.trim()) {
-      sessionStorage.setItem("sf_join_code", quickJoinCode.trim().toUpperCase());
-    }
+    const code = quickJoinCode.trim() || activeJoinCode;
+    sessionStorage.setItem("sf_join_code", code.toUpperCase());
     navigate("/join");
   };
 
@@ -150,7 +161,7 @@ export default function LandingPage() {
                 <form onSubmit={handleJoinParticipant} className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="text"
-                    placeholder="ROOM CODE"
+                    placeholder={activeJoinCode ? `ROOM CODE (${activeJoinCode})` : "ROOM CODE"}
                     maxLength={10}
                     value={quickJoinCode}
                     onChange={(e) => setQuickJoinCode(e.target.value.toUpperCase())}
@@ -222,24 +233,15 @@ export default function LandingPage() {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="text-[#9aa0a6] text-xs">Operator Passcode</label>
-                  <button
-                    type="button"
-                    onClick={() => setPasscode("SF-OPERATOR-2026")}
-                    className="text-[10px] text-[#ffb454] hover:underline cursor-pointer"
-                  >
-                    Use Demo Secret
-                  </button>
                 </div>
                 <input
                   type="password"
-                  placeholder="SF-OPERATOR-2026"
+                  placeholder="Enter operator passcode"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   className="w-full p-2.5 rounded-lg bg-[#090c10] border border-[rgba(255,255,255,0.1)] text-[#f0f2f5] text-xs focus:border-[#fe9a00] focus:ring-1 focus:ring-[#fe9a00] focus:outline-none"
+                  autoFocus
                 />
-                <div className="text-[10px] text-[#5f6368] font-sans">
-                  Default operator secret: <span className="font-mono text-[#ffb454]">SF-OPERATOR-2026</span>
-                </div>
               </div>
 
               <Button

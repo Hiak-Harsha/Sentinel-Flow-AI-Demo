@@ -108,25 +108,29 @@ TARGET_CONFIG_PATH = RUNTIME_DIR / "target_config.json"
 
 
 def validate_safety_configuration() -> None:
-    """Ensure production environments refuse default or placeholder secrets."""
+    """Ensure non-development environments refuse default or placeholder secrets."""
     env = os.getenv("SENTINEL_ENV", settings.env).strip().lower()
-    if env in ("production", "prod"):
+    if env not in ("development", "dev"):
         if getattr(settings, "dev_allow_loopback_bypass", False):
-            raise RuntimeError("Loopback bypass cannot be enabled in production environment.")
+            raise RuntimeError("Loopback bypass cannot be enabled outside development environment.")
         insecure: list[str] = []
         passcode = os.getenv("SENTINEL_OPERATOR_PASSCODE", settings.operator_passcode)
         secret = os.getenv("SENTINEL_OPERATOR_SECRET", settings.operator_secret)
         webhook = os.getenv("SENTINEL_WEBHOOK_SECRET", settings.webhook_secret)
+        internal = os.getenv("SENTINEL_INTERNAL_HMAC_SECRET", settings.internal_hmac_secret)
         if passcode == DEFAULT_OPERATOR_PASSCODE:
             insecure.append("SENTINEL_OPERATOR_PASSCODE")
         if secret == DEFAULT_OPERATOR_SECRET:
             insecure.append("SENTINEL_OPERATOR_SECRET")
         if webhook == DEFAULT_WEBHOOK_SECRET:
             insecure.append("SENTINEL_WEBHOOK_SECRET")
+        if os.getenv("SENTINEL_INTERNAL_HMAC_SECRET") == DEFAULT_INTERNAL_HMAC_SECRET:
+            insecure.append("SENTINEL_INTERNAL_HMAC_SECRET")
         if insecure:
             raise RuntimeError(
                 f"Production refuses startup with default secrets: {', '.join(insecure)}. "
-                "Set secure environment variables in production."
+                "Startup refused outside development environment with default secrets. "
+                "Set secure environment variables for operator credentials and cryptographic keys."
             )
 
 

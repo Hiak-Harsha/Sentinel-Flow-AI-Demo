@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+
+from app.auth.dependencies import Actor, require_role
 
 router = APIRouter(prefix="/replay", tags=["Scenario Replay Engine"])
 
@@ -27,7 +29,11 @@ async def get_replay_status(request: Request) -> dict[str, Any]:
 
 
 @router.post("/start")
-async def start_replay(request: Request, body: StartReplayRequest) -> dict[str, Any]:
+async def start_replay(
+    request: Request,
+    body: StartReplayRequest,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     """Start or restart scenario playback streaming into the event bus."""
     engine = getattr(request.app.state, "replay_engine", None)
     if engine is None:
@@ -43,7 +49,10 @@ async def start_replay(request: Request, body: StartReplayRequest) -> dict[str, 
 
 
 @router.post("/stop")
-async def stop_replay(request: Request) -> dict[str, Any]:
+async def stop_replay(
+    request: Request,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     """Stop running scenario playback."""
     engine = getattr(request.app.state, "replay_engine", None)
     if engine is None:
@@ -54,7 +63,10 @@ async def stop_replay(request: Request) -> dict[str, Any]:
 
 
 @router.post("/pause")
-async def pause_replay(request: Request) -> dict[str, Any]:
+async def pause_replay(
+    request: Request,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     """Pause scenario playback."""
     engine = getattr(request.app.state, "replay_engine", None)
     if engine is None:
@@ -65,7 +77,10 @@ async def pause_replay(request: Request) -> dict[str, Any]:
 
 
 @router.post("/resume")
-async def resume_replay(request: Request) -> dict[str, Any]:
+async def resume_replay(
+    request: Request,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     """Resume scenario playback."""
     engine = getattr(request.app.state, "replay_engine", None)
     if engine is None:

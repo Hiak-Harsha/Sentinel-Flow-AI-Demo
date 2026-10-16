@@ -26,16 +26,31 @@ export interface RequestOptions extends RequestInit {
   headers?: Record<string, string>;
 }
 
+export function getActiveAuthToken(path?: string): string | null {
+  if (typeof sessionStorage === "undefined") return null;
+  const isParticipantContext =
+    (path && (path.includes("/red/") || path.includes("/join") || path.includes("/sessions/join"))) ||
+    (typeof window !== "undefined" && window.location.pathname.startsWith("/join"));
+
+  if (isParticipantContext) {
+    return sessionStorage.getItem("sf_participant_token") || sessionStorage.getItem("sf_session_token");
+  }
+  return (
+    sessionStorage.getItem("sf_operator_token") ||
+    sessionStorage.getItem("sf_session_token") ||
+    sessionStorage.getItem("sf_participant_token")
+  );
+}
+
 async function request<T = any>(path: string, options: RequestOptions = {}): Promise<T> {
   try {
-    const sessionToken =
-      typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sf_session_token") : null;
+    const sessionToken = getActiveAuthToken(path);
     const deviceFp =
       typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sf_device_fingerprint") : null;
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      ...(sessionToken ? { "X-Identity-Token": sessionToken } : {}),
+      ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}`, "X-Identity-Token": sessionToken } : {}),
       ...(deviceFp ? { "X-Device-Fingerprint": deviceFp } : {}),
       ...(options.headers || {}),
     };
@@ -47,7 +62,11 @@ async function request<T = any>(path: string, options: RequestOptions = {}): Pro
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       let errorMsg = `HTTP ${response.status}: Request failed`;
-      if (typeof body?.detail === "string") {
+      if (Array.isArray(body?.error?.details) && body.error.details.length > 0) {
+        errorMsg = body.error.details
+          .map((d: any) => (d.loc ? `${d.loc.slice(1).join(".")}: ${d.msg}` : d.msg || JSON.stringify(d)))
+          .join("; ");
+      } else if (typeof body?.detail === "string") {
         errorMsg = body.detail;
       } else if (Array.isArray(body?.detail)) {
         errorMsg = body.detail
@@ -246,10 +265,22 @@ export const api = {
 
   // Participant Red Team Runs (Phase 2 & 3)
   red: {
-    startRun: (scenario: string, targetUrl: string | null = null, effectsMax: number | null = null) =>
+    startRun: (
+      scenario: string,
+      targetUrl: string | null = null,
+      effectsMax: number | null = null,
+      durationSeconds: number | null = null,
+      requestsPerSecond: number | null = null
+    ) =>
       request<any>("/api/v1/red/runs", {
         method: "POST",
-        body: JSON.stringify({ scenario, target_url: targetUrl, effects_max: effectsMax }),
+        body: JSON.stringify({
+          scenario,
+          target_url: targetUrl,
+          effects_max: effectsMax,
+          duration_seconds: durationSeconds,
+          requests_per_second: requestsPerSecond,
+        }),
       }),
     listRuns: () => request<any[]>("/api/v1/red/runs"),
     getRun: (runId: string) => request<any>(`/api/v1/red/runs/${runId}`),

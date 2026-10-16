@@ -51,8 +51,10 @@ async def test_session_phase_and_authorizations_survive_restart(tmp_path):
 
     # --- INSTANCE 1: Create session, transition phase to EXERCISE_OPEN, set authorization ---
     async with app.router.lifespan_context(app):
+        from app.auth.security import create_access_token
+        op_headers = {"Authorization": f"Bearer {create_access_token(identity_id='op_admin', alias='Admin', role='operator')}"}
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            res_create = await client.post("/api/v1/sessions")
+            res_create = await client.post("/api/v1/sessions", headers=op_headers)
             assert res_create.status_code == 200
             session_data = res_create.json()
             session_id = session_data["id"]

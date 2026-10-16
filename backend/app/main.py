@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -41,6 +41,7 @@ from .detection.routes import (
     set_feature_store_for_detection,
     set_session_service,
 )
+from .auth.dependencies import Actor, UserContext, get_current_user, require_role
 from .identity.identity_resolver import IdentityResolver
 from .identity.routes import router as identity_router, init_identity_system
 from .identity.session_manager import SessionManager
@@ -657,7 +658,7 @@ async def get_overview() -> dict[str, Any]:
 
 # Session Management
 @app.post("/api/sessions")
-async def create_session() -> dict[str, Any]:
+async def create_session(actor: Actor = Depends(require_role("operator", "admin"))) -> dict[str, Any]:
     session = await _sessions().create_session_async()
     _hub().broadcast_nowait({"type": "session_created", "session": session})
     return session
@@ -667,7 +668,7 @@ async def create_session() -> dict[str, Any]:
 @app.get("/api/sessions/current")
 async def get_current_session() -> dict[str, Any]:
     session = _sessions().get_current_session()
-    participants = _sessions().get_participants()
+    participants = _sessions().get_public_participants()
     detection_status = _detection_engine().get_status()
     academic_status = _academic().get_status()
     telemetry_snap = _feature_pipeline().compute_network_snapshot()
@@ -688,6 +689,7 @@ async def get_current_session() -> dict[str, Any]:
 async def join_session(request: JoinSessionRequest) -> dict[str, Any]:
     try:
         participant = await _sessions().join_participant_async(request.join_code, request.alias)
+        public_p = _sessions().to_public_participant(participant)
         # Log join activity into traffic logger
         app.state.traffic_logger.log(
             identity_id=participant["device_id"],
@@ -702,7 +704,7 @@ async def join_session(request: JoinSessionRequest) -> dict[str, Any]:
         )
         _hub().broadcast_nowait({
             "type": "participant_joined",
-            "participant": participant,
+            "participant": public_p,
             "session": _sessions().get_current_session(),
         })
         return participant
@@ -711,12 +713,25 @@ async def join_session(request: JoinSessionRequest) -> dict[str, Any]:
 
 
 @app.get("/api/sessions/participants")
-async def get_participants() -> dict[str, Any]:
-    return {"participants": _sessions().get_participants()}
+async def get_participants(user: UserContext = Depends(get_current_user)) -> dict[str, Any]:
+    if not user.authenticated or user.role == "anonymous":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to view participant list.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if user.role in ("operator", "analyst", "admin"):
+        return {"participants": _sessions().get_public_participants()}
+    # Participant role: only fetch own public record
+    own = _sessions().get_participant(user.identity_id)
+    return {"participants": [_sessions().to_public_participant(own)] if own else []}
 
 
 @app.post("/api/sessions/controlled-target")
-async def set_controlled_target(request: ControlledTargetRequest) -> dict[str, Any]:
+async def set_controlled_target(
+    request: ControlledTargetRequest,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
     _sessions().set_controlled_target(request.device_id)
     session = _sessions().get_current_session()
     _hub().broadcast_nowait({"type": "session_phase_changed", "session": session})
@@ -725,11 +740,16 @@ async def set_controlled_target(request: ControlledTargetRequest) -> dict[str, A
 
 # Participant Activity & Presence Ingestion
 @app.post("/api/activity")
-async def record_activity(request: ActivityRequest) -> dict[str, Any]:
-    device_id = request.device_id
+async def record_activity(
+    request: ActivityRequest,
+    actor: Actor = Depends(require_role("participant", "operator", "admin")),
+) -> dict[str, Any]:
+    # Participants can only record activity for their authenticated identity
+    device_id = actor.identity_id if actor.role == "participant" else (request.device_id or actor.identity_id)
     action = request.action
 
     p = _sessions().record_participant_activity(device_id, action)
+    public_p = _sessions().to_public_participant(p) if p else None
 
     # Log to traffic logger
     app.state.traffic_logger.log(
@@ -755,7 +775,7 @@ async def record_activity(request: ActivityRequest) -> dict[str, Any]:
 
     return {
         "status": "recorded",
-        "participant": p,
+        "participant": public_p,
         "assessment": assessment,
     }
 

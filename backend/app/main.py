@@ -673,9 +673,14 @@ async def get_current_session() -> dict[str, Any]:
     academic_status = _academic().get_status()
     telemetry_snap = _feature_pipeline().compute_network_snapshot()
     recent_events = _event_store().list_recent_events(limit=25)
+    from .limits import get_active_limits
+    limits = get_active_limits()
+    rm = getattr(app.state, "run_manager", None)
+    active_runs_count = len([r for r in rm.list_runs() if r.get("status") == "RUNNING"]) if rm else 0
     return {
         "session": session,
         "participants": participants,
+        "authorization": limits.to_authorization_dict(runs_used_by_you=0, active_runs=active_runs_count),
         "threat_level": detection_status["threat_level"],
         "active_detections": detection_status["active_detections"],
         "baseline_stats": detection_status["baseline_stats"],

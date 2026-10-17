@@ -159,8 +159,12 @@ export default function ParticipantPage() {
 
   const session = sessionData?.session;
   const currentPhase = session?.phase || session?.current_phase || "EXERCISE_OPEN";
-  const quotaLimit = sessionData?.authorization?.quota_per_participant || 10;
-  const myUsedRuns = myRuns.length;
+  const authorization = sessionData?.authorization;
+  const durationRange: [number, number] = authorization?.duration_range || [5, 60];
+  const rateRange: [number, number] = authorization?.rate_range || [1, 50];
+  const effectsMax: number = authorization?.effects_per_run_max || 2000;
+  const quotaLimit = authorization?.quota_per_participant ?? 20;
+  const myUsedRuns = authorization?.runs_used_by_you ?? myRuns.length;
   const quotaRemaining = Math.max(0, quotaLimit - myUsedRuns);
   const isPhaseOpen = currentPhase === "EXERCISE_OPEN";
   const isEmergencyStop = Boolean(sessionData?.circuit_breaker?.tripped);
@@ -235,7 +239,7 @@ export default function ParticipantPage() {
     ]);
 
     try {
-      const effectsCount = Math.min(requestsPerSec * durationSeconds, 50);
+      const effectsCount = Math.min(requestsPerSec * durationSeconds, effectsMax);
       const res = await api.red.startRun(
         selectedScenario,
         null,
@@ -469,8 +473,8 @@ export default function ParticipantPage() {
                     </div>
                     <input
                       type="range"
-                      min={2}
-                      max={20}
+                      min={rateRange[0]}
+                      max={rateRange[1]}
                       value={requestsPerSec}
                       onChange={(e) => setRequestsPerSec(Number(e.target.value))}
                       className="w-full accent-[#fe9a00] cursor-pointer"
@@ -482,8 +486,8 @@ export default function ParticipantPage() {
                     </div>
                     <input
                       type="range"
-                      min={5}
-                      max={15}
+                      min={durationRange[0]}
+                      max={durationRange[1]}
                       value={durationSeconds}
                       onChange={(e) => setDurationSeconds(Number(e.target.value))}
                       className="w-full accent-[#fe9a00] cursor-pointer"

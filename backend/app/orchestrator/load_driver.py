@@ -60,7 +60,7 @@ class LoadBurstDriver:
     ) -> dict[str, Any]:
         """Execute a volumetric burst (burst_dos) with real server-measured logging."""
         valid_origin = self.enforcer.validate_target(target_origin)
-        total_requests = duration_seconds * requests_per_sec
+        total_requests = int(duration_seconds * requests_per_sec)
         sent = 0
         success = 0
         failed = 0

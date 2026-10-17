@@ -306,7 +306,7 @@ class RunManager:
 
             try:
                 if scenario == "credential_stuffing":
-                    total_acc = min(25, max(5, account_count))
+                    total_acc = max(1, account_count)
                     test_accounts = accounts or [
                         {"username": f"demo_user_{i}", "password": "WrongPassword!"}
                         for i in range(total_acc)
@@ -331,13 +331,11 @@ class RunManager:
                         attacker_identity=resolved_attacker,
                     )
                 elif scenario == "burst_dos":
-                    safe_duration = min(15, max(5, duration_seconds))
-                    safe_rate = min(20, max(5, requests_per_second))
                     res = await self.load_driver.execute_burst(
                         run_id=run_id,
                         target_origin=valid_origin,
-                        duration_seconds=safe_duration,
-                        requests_per_sec=safe_rate,
+                        duration_seconds=duration_seconds,
+                        requests_per_sec=float(requests_per_second),
                         stop_event=stop_event,
                         progress_callback=_on_progress,
                         effect_callback=_on_effect,

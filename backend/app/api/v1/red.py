@@ -45,20 +45,14 @@ class StartRedRunRequest(BaseModel):
     )
     effects_max: int | None = Field(
         default=None,
-        ge=1,
-        le=1000,
         description="Maximum request effects / accounts to test in this run.",
     )
     duration_seconds: int | None = Field(
         default=None,
-        ge=1,
-        le=120,
-        description="Duration cap for volumetric or load scenarios.",
+        description="Duration in seconds.",
     )
     requests_per_second: int | None = Field(
         default=None,
-        ge=1,
-        le=100,
         description="Rate limit cap for requests per second.",
     )
 
@@ -74,6 +68,8 @@ async def start_participant_run(
     Gated strictly to participants. Operators receive 403 Forbidden.
     """
     session_service, run_manager = _resolve_services(request)
+    from app.limits import get_active_limits
+    limits = get_active_limits()
 
     # 0. Enforce Emergency Stop Kill Switch
     if getattr(run_manager, "emergency_stop_tripped", False):
@@ -106,7 +102,20 @@ async def start_participant_run(
             detail="Participant account is suspended by the operator.",
         )
 
-    # 3. Check Operator Authorization & Consent Record
+    # 3. Check Per-Participant Concurrent Run Limit
+    participant_active = [
+        r for r in run_manager.list_runs()
+        if r.get("status") == "RUNNING"
+        and (r.get("participant_identity_id") == actor.identity_id or r.get("attacker_identity") == actor.identity_id)
+    ]
+    if len(participant_active) >= limits.max_concurrent_runs_per_participant:
+        active_id = participant_active[0].get("run_id")
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Participant concurrent run limit reached: you already have an active run ({active_id}). Please wait for it to complete or halt it.",
+        )
+
+    # 4. Check Operator Authorization & Consent Record
     auth_rec = session_service.get_authorization_record()
     if not auth_rec.get("confirmed_ownership"):
         raise HTTPException(
@@ -124,11 +133,11 @@ async def start_participant_run(
             detail=f"Scenario '{req.scenario}' is not enabled by the operator for this exercise.",
         )
 
-    # 4. Check Per-Participant Quota Limit
-    quota_limit = auth_rec.get("quota_per_participant", 5)
+    # 5. Check Per-Participant Quota Limit
+    quota_limit = limits.quota_per_participant
     existing_runs = [
         r for r in run_manager.list_runs()
-        if r.get("participant_identity_id") == actor.identity_id
+        if r.get("participant_identity_id") == actor.identity_id or r.get("attacker_identity") == actor.identity_id
     ]
     if len(existing_runs) >= quota_limit:
         raise HTTPException(
@@ -136,8 +145,8 @@ async def start_participant_run(
             detail=f"Participant attack quota exceeded: you have launched {len(existing_runs)} of {quota_limit} allowed runs.",
         )
 
-    # 5. Check Global Concurrency Cap
-    global_cap = auth_rec.get("global_concurrency_cap", 3)
+    # 6. Check Global Concurrency Cap
+    global_cap = limits.global_concurrency
     active_runs = [
         r for r in run_manager.list_runs()
         if r.get("status") == "RUNNING"
@@ -148,7 +157,23 @@ async def start_participant_run(
             detail=f"Global concurrent attack capacity reached ({len(active_runs)}/{global_cap} active). Please wait for an active scenario to complete.",
         )
 
-    # 6. Resolve Target Origin within Authorized Boundary
+    # 7. Validate Run Parameters Against Active RunLimits (422 on violation, never silent clamp)
+    duration = req.duration_seconds if req.duration_seconds is not None else 10
+    rate = req.requests_per_second if req.requests_per_second is not None else 5
+    effects = req.effects_max if req.effects_max is not None else (duration * rate)
+
+    violations = limits.validate_run_parameters(
+        duration_seconds=duration,
+        requests_per_second=rate,
+        effects_count=effects,
+    )
+    if violations:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Run parameters outside allowed limits: {'; '.join(violations)}",
+        )
+
+    # 8. Resolve Target Origin within Authorized Boundary
     authorized_target = auth_rec.get("target_origin") or "http://127.0.0.1:8000"
     target_origin = req.target_url or authorized_target
 
@@ -160,8 +185,7 @@ async def start_participant_run(
             detail=f"Target origin violation: {exc}",
         )
 
-    # 7. Launch Scenario with Participant Attribution
-    effects_max = req.effects_max or auth_rec.get("effects_per_run_max", 25)
+    # 9. Launch Scenario with Participant Attribution
     try:
         run = await run_manager.start_run(
             scenario=req.scenario,
@@ -169,9 +193,9 @@ async def start_participant_run(
             launched_by="participant",
             participant_identity_id=actor.identity_id,
             attacker_identity=actor.identity_id,
-            account_count=effects_max,
-            duration_seconds=min(15, req.duration_seconds or 10),
-            requests_per_second=min(20, req.requests_per_second or 5),
+            account_count=effects,
+            duration_seconds=duration,
+            requests_per_second=rate,
             max_concurrency=global_cap,
         )
     except SecurityError as exc:

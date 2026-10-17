@@ -42,9 +42,14 @@ class AuthorizationUpdateRequest(BaseModel):
         ],
         description="List of allowed scenario IDs",
     )
-    quota_per_participant: int = Field(default=5, ge=1, le=50, description="Max runs allowed per participant")
-    effects_per_run_max: int = Field(default=50, ge=5, le=200, description="Max effects/requests per run")
-    global_concurrency_cap: int = Field(default=8, ge=1, le=30, description="Max concurrent runs globally")
+    quota_per_participant: int = Field(default=20, ge=1, le=200, description="Max runs allowed per participant")
+    effects_per_run_max: int = Field(default=2000, ge=1, le=5000, description="Max effects/requests per run")
+    global_concurrency_cap: int = Field(default=10, ge=1, le=30, description="Max concurrent runs globally")
+    min_duration_seconds: int | None = Field(default=None, ge=1, le=120, description="Min duration in seconds")
+    max_duration_seconds: int | None = Field(default=None, ge=1, le=120, description="Max duration in seconds")
+    min_requests_per_second: int | None = Field(default=None, ge=1, le=100, description="Min requests per second")
+    max_requests_per_second: int | None = Field(default=None, ge=1, le=100, description="Max requests per second")
+    max_concurrent_runs_per_participant: int | None = Field(default=None, ge=1, le=5, description="Max concurrent runs per participant")
     reveal_mode: str = Field(default="after_run", description="Detection feedback: off, after_run, live")
 
 

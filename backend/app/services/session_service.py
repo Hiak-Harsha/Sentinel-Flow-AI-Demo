@@ -437,10 +437,21 @@ class SessionService:
 
     def get_authorization_record(self, session_id: str | None = None) -> dict[str, Any]:
         """Retrieve the operator authorization record for the session."""
+        from app.limits import get_active_limits
+        limits = get_active_limits()
         session = self.get_current_session()
         sid = session_id or session["id"]
         if sid in self.session_authorizations:
-            return self.session_authorizations[sid]
+            rec = self.session_authorizations[sid]
+            # Ensure limits sync with active RunLimits
+            rec["quota_per_participant"] = limits.quota_per_participant
+            rec["effects_per_run_max"] = limits.max_effects_per_run
+            rec["global_concurrency_cap"] = limits.global_concurrency
+            rec["global_concurrency"] = limits.global_concurrency
+            rec["duration_range"] = [limits.min_duration_seconds, limits.max_duration_seconds]
+            rec["rate_range"] = [limits.min_requests_per_second, limits.max_requests_per_second]
+            rec["max_concurrent_runs_per_participant"] = limits.max_concurrent_runs_per_participant
+            return rec
 
         from app.config import DEFAULT_TARGET_URL
         default_rec = {
@@ -454,9 +465,13 @@ class SessionService:
                 "canary_probe",
                 "scraping",
             ],
-            "quota_per_participant": 5,
-            "effects_per_run_max": 50,
-            "global_concurrency_cap": 8,
+            "quota_per_participant": limits.quota_per_participant,
+            "effects_per_run_max": limits.max_effects_per_run,
+            "global_concurrency_cap": limits.global_concurrency,
+            "global_concurrency": limits.global_concurrency,
+            "duration_range": [limits.min_duration_seconds, limits.max_duration_seconds],
+            "rate_range": [limits.min_requests_per_second, limits.max_requests_per_second],
+            "max_concurrent_runs_per_participant": limits.max_concurrent_runs_per_participant,
             "reveal_mode": "after_run",
             "authorized_by": "Lab Administrator",
             "authorized_at_iso": _timestamp(),
@@ -471,6 +486,10 @@ class SessionService:
         operator_id: str = "Operator",
     ) -> dict[str, Any]:
         """Update operator authorization parameters (target, enabled scenarios, quotas, concurrency, reveal mode)."""
+        from app.limits import get_active_limits
+        limits = get_active_limits()
+        limits.validate_and_clamp_operator_update(auth_data)
+
         session = self.get_current_session()
         sid = session["id"]
         current = self.get_authorization_record(sid)
@@ -478,6 +497,13 @@ class SessionService:
         updated = {
             **current,
             **auth_data,
+            "quota_per_participant": limits.quota_per_participant,
+            "effects_per_run_max": limits.max_effects_per_run,
+            "global_concurrency_cap": limits.global_concurrency,
+            "global_concurrency": limits.global_concurrency,
+            "duration_range": [limits.min_duration_seconds, limits.max_duration_seconds],
+            "rate_range": [limits.min_requests_per_second, limits.max_requests_per_second],
+            "max_concurrent_runs_per_participant": limits.max_concurrent_runs_per_participant,
             "session_id": sid,
             "authorized_by": operator_id,
             "authorized_at_iso": _timestamp(),

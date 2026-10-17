@@ -47,9 +47,37 @@ async def get_current_session(request: Request) -> dict[str, Any]:
     telemetry_snap = pipeline.compute_network_snapshot()
     recent_events = event_store.list_recent_events(limit=25)
 
+    from app.limits import get_active_limits
+    limits = get_active_limits()
+    run_manager = getattr(request.app.state, "run_manager", None)
+    active_runs_count = len([r for r in run_manager.list_runs() if r.get("status") == "RUNNING"]) if run_manager else 0
+
+    user_id = None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        try:
+            from app.auth.security import decode_access_token
+            claims = decode_access_token(auth_header[7:].strip())
+            user_id = claims.get("identity_id") or claims.get("sub")
+        except Exception:
+            pass
+
+    runs_used = 0
+    if user_id and run_manager:
+        runs_used = len([
+            r for r in run_manager.list_runs()
+            if r.get("participant_identity_id") == user_id or r.get("attacker_identity") == user_id
+        ])
+
+    authorization_obj = limits.to_authorization_dict(
+        runs_used_by_you=runs_used,
+        active_runs=active_runs_count,
+    )
+
     return {
         "session": session,
         "participants": participants,
+        "authorization": authorization_obj,
         "threat_level": det_status["threat_level"],
         "active_detections": det_status["active_detections"],
         "baseline_stats": det_status["baseline_stats"],

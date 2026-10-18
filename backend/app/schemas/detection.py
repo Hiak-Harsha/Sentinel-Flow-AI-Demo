@@ -11,20 +11,58 @@ class AlertDispositionRequest(BaseModel):
     notes: str = Field(default="", description="Analyst investigation notes")
 
 
-class AlertModel(BaseModel):
-    alert_id: str
+class ParticipantSummary(BaseModel):
     id: str | None = None
-    session_id: str = "current"
-    rule_id: str
-    name: str
-    severity: str
+    alias: str | None = None
+    device_id: str | None = None
+
+
+class AlertScores(BaseModel):
+    rule: float = 0.0
+    ml: float = 0.0
+    flow: float = 0.0
+    fused: float = 0.0
+
+
+class AlertEvent(BaseModel):
+    alert_id: str
+    run_id: str | None = None
+    title: str
+    severity: str  # CRITICAL, HIGH, ELEVATED, LOW
+    technique_ids: list[str] = Field(default_factory=list)
     identity_id: str
-    threat_score: float
-    disposition: str = "OPEN"
-    analyst_notes: str | None = None
-    created_at: str
-    updated_at: str | None = None
-    evidence: dict[str, Any] = Field(default_factory=dict)
+    participant: ParticipantSummary | dict[str, Any] | None = None
+    scenario: str | None = None
+    rule_ids: list[str] = Field(default_factory=list)
+    scores: AlertScores | dict[str, float] = Field(
+        default_factory=lambda: {"rule": 0.0, "ml": 0.0, "flow": 0.0, "fused": 0.0}
+    )
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    first_seen: str
+    raised_at: str
+    ttd_ms: float | None = None
+    status: str = "OPEN"
+
+    @property
+    def id(self) -> str:
+        return self.alert_id
+
+    @property
+    def name(self) -> str:
+        return self.title
+
+    def to_dict(self) -> dict[str, Any]:
+        d = self.model_dump()
+        d["id"] = self.alert_id
+        d["name"] = self.title
+        d["rule_id"] = self.rule_ids[0] if self.rule_ids else "ANOMALY"
+        fused = self.scores.get("fused", 0.8) if isinstance(self.scores, dict) else getattr(self.scores, "fused", 0.8)
+        d["threat_score"] = fused
+        return d
+
+
+# Backward compatibility alias
+AlertModel = AlertEvent
 
 
 class DetectionStatusResponse(BaseModel):

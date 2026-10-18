@@ -123,9 +123,9 @@ export default function ParticipantPage() {
   }, [sessionData?.session?.join_code, joinCodeInput]);
 
   // Listen to WebSocket events for run progress and effects
-  useRealtimeEvent("run.progress", (envelope) => {
+  useRealtimeEvent("attack.progress", (envelope) => {
     const data = envelope.data;
-    if (data && (!data.participant_identity_id || data.participant_identity_id === enrolled?.deviceId)) {
+    if (data && (!data.participant_identity_id || data.participant_identity_id === enrolled?.deviceId || data.participant_identity_id === enrolled?.alias)) {
       if (activeRun && activeRun.run_id === data.run_id) {
         setActiveRun((prev: any) => ({ ...prev, ...data }));
       }
@@ -136,7 +136,7 @@ export default function ParticipantPage() {
     }
   });
 
-  useRealtimeEvent("run.completed", (envelope) => {
+  useRealtimeEvent("attack.finished", (envelope) => {
     const data = envelope.data;
     if (activeRun && (activeRun.run_id === data?.run_id || !data?.run_id)) {
       setActiveRun(null);
@@ -149,10 +149,17 @@ export default function ParticipantPage() {
     }
   });
 
-  useRealtimeEvent("circuit_breaker.tripped", () => {
+  useRealtimeEvent("emergency_stop.engaged", () => {
     setActiveRun(null);
     setTerminalLogs((prev) => [
       `[${new Date().toLocaleTimeString()}] EMERGENCY STOP TRIPPED BY OPERATOR. All runs killed.`,
+      ...prev.slice(0, 49),
+    ]);
+  });
+
+  useRealtimeEvent("emergency_stop.reset", () => {
+    setTerminalLogs((prev) => [
+      `[${new Date().toLocaleTimeString()}] EMERGENCY STOP RESET BY OPERATOR. Ready to resume.`,
       ...prev.slice(0, 49),
     ]);
   });

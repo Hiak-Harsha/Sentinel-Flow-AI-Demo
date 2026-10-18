@@ -30,6 +30,13 @@ class AttackRun:
     progress_percent: float = 0.0
     started_at_epoch: float = field(default_factory=time.time)
     completed_at_epoch: float | None = None
+    first_request_at: float | None = None
+    first_alert_at: float | None = None
+    ttd_ms: float | None = None
+    detection_status: str = "detecting"
+    first_alert_id: str | None = None
+    participant_alias: str | None = None
+    participant_device_id: str | None = None
     details: dict[str, Any] = field(default_factory=dict)
     error_message: str | None = None
     launched_by: str = "operator"
@@ -90,6 +97,13 @@ class RunManager:
                                 progress_percent=item.get("progress_percent", 100.0),
                                 started_at_epoch=item.get("started_at_epoch", time.time()),
                                 completed_at_epoch=item.get("completed_at_epoch"),
+                                first_request_at=item.get("first_request_at"),
+                                first_alert_at=item.get("first_alert_at"),
+                                ttd_ms=item.get("ttd_ms"),
+                                detection_status=item.get("detection_status", "detecting"),
+                                first_alert_id=item.get("first_alert_id"),
+                                participant_alias=item.get("participant_alias"),
+                                participant_device_id=item.get("participant_device_id"),
                                 details=item.get("details", {}),
                                 error_message=item.get("error_message"),
                                 launched_by=item.get("launched_by", "participant"),
@@ -221,6 +235,8 @@ class RunManager:
         scraping_iterations: int = 3,
         launched_by: str = "operator",
         participant_identity_id: str | None = None,
+        participant_alias: str | None = None,
+        participant_device_id: str | None = None,
         attacker_identity: str | None = None,
         max_concurrency: int | None = None,
     ) -> AttackRun:
@@ -264,18 +280,38 @@ class RunManager:
         self._effect_timelines[run_id] = []
 
         resolved_attacker = participant_identity_id or attacker_identity or (f"attacker_{run_id[:8]}" if launched_by == "operator" else participant_identity_id)
+        now_epoch = time.time()
 
         run = AttackRun(
             run_id=run_id,
             scenario=scenario,
             target_origin=valid_origin,
             status="RUNNING",
+            started_at_epoch=now_epoch,
+            first_request_at=now_epoch,
             launched_by=launched_by,
             participant_identity_id=participant_identity_id,
+            participant_alias=participant_alias,
+            participant_device_id=participant_device_id,
             quota_limit=50,
         )
         self._runs[run_id] = run
         self._persist_runs()
+
+        # Emit attack_started with participant attribution immediately
+        self._broadcast_progress({
+            "type": "attack_started",
+            "run": run.to_dict(),
+            "run_id": run.run_id,
+            "scenario": run.scenario,
+            "duration_seconds": duration_seconds,
+            "requests_per_second": requests_per_second,
+            "participant": {
+                "id": run.participant_identity_id,
+                "alias": run.participant_alias or "Participant",
+                "device_id": run.participant_device_id or run.participant_identity_id or "Device-01",
+            },
+        })
 
         def _on_effect(effect: dict[str, Any]):
             attacker_id = effect.get("attacker_identity", "") or resolved_attacker
@@ -380,12 +416,103 @@ class RunManager:
             finally:
                 self._stop_events.pop(run_id, None)
                 self._active_tasks.pop(run_id, None)
+                if run.detection_status == "detecting":
+                    is_below = False
+                    if run.scenario == "burst_dos" and requests_per_second < 8:
+                        is_below = True
+                    elif run.scenario == "credential_stuffing" and account_count < 3:
+                        is_below = True
+                    elif run.scenario == "port_scan" and getattr(self.zap_driver, "last_ports_count", 8) < 3:
+                        is_below = True
+                    elif run.scenario == "scraping" and scraping_iterations < 2:
+                        is_below = True
+
+                    run.detection_status = "below_detection_threshold" if is_below else "not_detected"
+
                 self._persist_runs()
-                self._broadcast_progress({"type": "attack_finished", "run": run.to_dict()})
+                self._broadcast_progress({
+                    "type": "attack_finished",
+                    "run": run.to_dict(),
+                    "run_id": run.run_id,
+                    "scenario": run.scenario,
+                    "detection_status": run.detection_status,
+                    "ttd_ms": run.ttd_ms,
+                    "participant": {
+                        "id": run.participant_identity_id,
+                        "alias": run.participant_alias or "Participant",
+                        "device_id": run.participant_device_id or run.participant_identity_id or "Device-01",
+                    },
+                })
 
         task = asyncio.create_task(_execute())
         self._active_tasks[run_id] = task
         return run
+
+    def record_detection(
+        self,
+        identity_id: str,
+        alert_data: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        """Record the first alert detection for an active or recent run of identity_id."""
+        matching_run: AttackRun | None = None
+        for run in reversed(list(self._runs.values())):
+            if (
+                run.participant_identity_id == identity_id
+                or getattr(run, "participant_device_id", None) == identity_id
+                or run.run_id == alert_data.get("run_id")
+            ):
+                if run.status == "RUNNING" or (time.time() - (run.completed_at_epoch or 0)) < 60:
+                    matching_run = run
+                    break
+
+        if not matching_run:
+            return None
+
+        alert_id = alert_data.get("alert_id") or alert_data.get("id", "")
+        now = time.time()
+
+        if matching_run.first_alert_at is None:
+            matching_run.first_alert_at = now
+            start_ref = matching_run.first_request_at or matching_run.started_at_epoch
+            matching_run.ttd_ms = round(max(1.0, (now - start_ref) * 1000.0), 2)
+            matching_run.detection_status = "detected"
+            matching_run.first_alert_id = alert_id
+            self._persist_runs()
+
+            # Record Prometheus histogram metric
+            try:
+                from app.observability.metrics import record_time_to_detect
+                record_time_to_detect(matching_run.scenario, matching_run.ttd_ms / 1000.0)
+            except Exception:
+                pass
+
+            detection_payload = {
+                "type": "attack_detected",
+                "run_id": matching_run.run_id,
+                "scenario": matching_run.scenario,
+                "ttd_ms": matching_run.ttd_ms,
+                "alert_id": alert_id,
+                "detection_status": matching_run.detection_status,
+                "participant": {
+                    "id": matching_run.participant_identity_id,
+                    "alias": matching_run.participant_alias or "Participant",
+                    "device_id": matching_run.participant_device_id or matching_run.participant_identity_id or "Device-01",
+                },
+                "alert": alert_data,
+            }
+            self._broadcast_progress(detection_payload)
+            return detection_payload
+
+        return {
+            "run_id": matching_run.run_id,
+            "scenario": matching_run.scenario,
+            "ttd_ms": matching_run.ttd_ms,
+            "participant": {
+                "id": matching_run.participant_identity_id,
+                "alias": matching_run.participant_alias or "Participant",
+                "device_id": matching_run.participant_device_id or matching_run.participant_identity_id or "Device-01",
+            },
+        }
 
     def stop_run(self, run_id: str) -> bool:
         """Halt a running attack."""

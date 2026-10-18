@@ -48,6 +48,7 @@ class TrafficRecord:
     attack_run_id: str | None = None
     target_origin: str = ""
     user_agent: str = ""
+    telemetry_source: str = "proxy"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -85,6 +86,7 @@ class TrafficLogger:
         target_origin: str = "",
         user_agent: str = "",
         timestamp_epoch: float | None = None,
+        telemetry_source: str = "proxy",
     ) -> TrafficRecord:
         """Create and store a traffic record.  Notifies all listeners."""
         epoch = timestamp_epoch if timestamp_epoch is not None else time.time()
@@ -104,6 +106,7 @@ class TrafficLogger:
             attack_run_id=attack_run_id,
             target_origin=target_origin,
             user_agent=user_agent,
+            telemetry_source=telemetry_source,
         )
         self._records.append(record)
         self._total_count += 1

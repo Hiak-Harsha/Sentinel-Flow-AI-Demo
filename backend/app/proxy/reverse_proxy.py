@@ -321,6 +321,7 @@ class ReverseProxyHandler:
                 attack_run_id=attack_run_id,
                 target_origin=target_origin,
                 user_agent=user_agent,
+                telemetry_source="proxy",
             )
 
             # Build response back to client
@@ -361,6 +362,7 @@ class ReverseProxyHandler:
                 latency_ms=latency_ms,
                 target_origin=target_origin,
                 user_agent=user_agent,
+                telemetry_source="proxy",
             )
             return Response(
                 content=f'{{"error": "Bad Gateway: Unable to connect to target {target_origin}", "details": "{exc}"}}',
@@ -381,6 +383,7 @@ class ReverseProxyHandler:
                 latency_ms=latency_ms,
                 target_origin=target_origin,
                 user_agent=user_agent,
+                telemetry_source="proxy",
             )
             return Response(
                 content=f'{{"error": "Gateway Timeout: Target {target_origin} did not respond within {self.timeout}s"}}',

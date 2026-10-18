@@ -287,16 +287,77 @@ async def lifespan(app: FastAPI):
             **data,
         })
         if assessment.get("is_threat"):
-            raised = assessment.get("raised_alert") or {
-                "id": f"alt_{vec.identity_id}_{int(vec.timestamp_epoch)}",
-                "alert_id": f"alt_{vec.identity_id}_{int(vec.timestamp_epoch)}",
-                "identity_id": vec.identity_id,
-                "threat_score": assessment.get("threat_score", 0.8),
-                "severity": assessment.get("threat_level", "HIGH"),
-                "name": assessment.get("human_summary", "Security Anomaly"),
-                "rule_id": assessment.get("matched_rules", ["ANOMALY"])[0] if assessment.get("matched_rules") else "ANOMALY",
-                "evidence": assessment.get("rule_details", []),
-            }
+            part_info = None
+            if sessions:
+                part = sessions.get_participant(vec.identity_id)
+                if part:
+                    part_info = {
+                        "id": part.get("id"),
+                        "alias": part.get("alias"),
+                        "device_id": part.get("device_id"),
+                    }
+            if not part_info:
+                part_info = {
+                    "id": vec.identity_id,
+                    "alias": "Unknown Participant",
+                    "device_id": vec.identity_id,
+                }
+
+            detection_res = None
+            if run_manager:
+                detection_res = run_manager.record_detection(vec.identity_id, assessment)
+
+            matched_rules = assessment.get("matched_rules", [])
+            mitre_techniques = assessment.get("mitre_attack_techniques", [])
+            rule_details = assessment.get("rule_details", [])
+            title = (
+                rule_details[0].get("name")
+                if rule_details and rule_details[0].get("name")
+                else assessment.get("human_summary", "Security Anomaly")
+            )
+
+            now_epoch = time.time()
+            now_iso = datetime.fromtimestamp(now_epoch, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+
+            run_id = detection_res.get("run_id") if detection_res else None
+            scenario = detection_res.get("scenario") if detection_res else None
+            ttd_ms = detection_res.get("ttd_ms") if detection_res else None
+            if detection_res and detection_res.get("participant"):
+                part_info = detection_res["participant"]
+
+            from app.schemas.detection import AlertEvent, AlertScores, ParticipantSummary
+
+            alert_id = f"alt_{vec.identity_id}_{int(vec.timestamp_epoch)}"
+            scores = AlertScores(
+                rule=float(assessment.get("rule_score", 0.0)),
+                ml=float(assessment.get("ml_score", 0.0)),
+                flow=float(assessment.get("flow_score", 0.0)),
+                fused=float(assessment.get("threat_score", 0.8)),
+            )
+
+            alert_event = AlertEvent(
+                alert_id=alert_id,
+                run_id=run_id,
+                title=title,
+                severity=assessment.get("threat_level", "HIGH"),
+                technique_ids=mitre_techniques,
+                identity_id=vec.identity_id,
+                participant=ParticipantSummary(
+                    id=part_info.get("id"),
+                    alias=part_info.get("alias"),
+                    device_id=part_info.get("device_id"),
+                ),
+                scenario=scenario,
+                rule_ids=matched_rules,
+                scores=scores,
+                evidence=rule_details or assessment.get("explanation", []),
+                first_seen=now_iso,
+                raised_at=now_iso,
+                ttd_ms=ttd_ms,
+                status="OPEN",
+            )
+            raised = alert_event.to_dict()
+
             event_store.save_alert(raised)
             ws_manager.broadcast(
                 event_type="alert.raised",
@@ -361,10 +422,14 @@ async def lifespan(app: FastAPI):
     # Wire Attack Orchestrator Progress -> WebSocket Manager & Hub
     def on_orchestrator_event(data):
         ws_type = data.get("type", "attack.progress")
-        if ws_type == "attack_progress":
+        if ws_type == "attack_started":
+            ev_type = "attack.started"
+        elif ws_type == "attack_progress":
             ev_type = "attack.progress"
         elif ws_type == "attack_effect":
             ev_type = "attack.effect"
+        elif ws_type == "attack_detected":
+            ev_type = "attack.detected"
         elif ws_type == "attack_finished":
             ev_type = "attack.finished"
         elif ws_type == "emergency_stop":
@@ -380,6 +445,20 @@ async def lifespan(app: FastAPI):
             data=data,
             provenance="simulated" if "attack" in ev_type else "live",
         )
+
+        part_id = (
+            data.get("participant", {}).get("id")
+            or data.get("run", {}).get("participant_identity_id")
+            or data.get("participant_identity_id")
+        )
+        if part_id and "emergency_stop" not in ev_type:
+            ws_manager.broadcast(
+                event_type=ev_type,
+                channel=f"participant:{part_id}",
+                data=data,
+                provenance="simulated" if "attack" in ev_type else "live",
+            )
+
         hub.broadcast_nowait(data)
 
     run_manager.add_listener(on_orchestrator_event)

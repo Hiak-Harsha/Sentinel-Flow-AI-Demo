@@ -115,9 +115,11 @@ When a client reconnects after network disruption, it sends:
 | `assessment.updated` | `participant:{id}`, `operator` | `live` | Updated multi-layer threat score and feature vector for an identity. |
 | `alert.raised` | `operator` | `live` / `simulated` | Security rule or anomaly threshold triggered. |
 | `alert.updated` | `operator` | `live` | Alert disposition updated by SOC analyst. |
-| `attack.progress` | `operator` | `simulated` | Scenario run progress, quota counters, and request rate. |
+| `attack.started` | `operator`, `participant:{id}` | `simulated` | New attack run initiated by participant. |
+| `attack.progress` | `operator`, `participant:{id}` | `simulated` | Scenario run progress, quota counters, and request rate. |
 | `attack.effect` | `operator` | `simulated` | Individual simulated HTTP effect observed by proxy. |
-| `attack.finished` | `operator` | `simulated` | Scenario run completed or stopped. |
+| `attack.detected` | `operator` | `live` | First intrusion alert detected for an active attack run with TTD. |
+| `attack.finished` | `operator`, `participant:{id}` | `simulated` | Scenario run completed or stopped. |
 | `emergency_stop.engaged` | `public`, `operator` | `live` | Emergency stop circuit breaker tripped. |
 | `emergency_stop.reset` | `public`, `operator` | `live` | Emergency stop circuit breaker reset by operator. |
 | `system.health` | `operator` | `live` | Queue depths, proxy health, and engine latencies. |

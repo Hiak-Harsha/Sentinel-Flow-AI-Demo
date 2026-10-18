@@ -154,7 +154,54 @@ export function setupRealtimeQuerySync(): () => void {
       }
     }),
 
-    // 7. Attack Scenario Progress & Finished
+    // 7. Attack Scenario Lifecycle: Started, Progress, Detected, Finished
+    realtimeClient.on("attack.started", (envelope: WsEnvelope) => {
+      const run = envelope.data?.run || envelope.data;
+      if (run && run.run_id) {
+        queryClient.setQueryData(queryKeys.activeRuns, (prev: any[] = []) => {
+          const exists = prev.some((r) => r.run_id === run.run_id);
+          if (!exists) return [run, ...prev];
+          return prev.map((r) => (r.run_id === run.run_id ? { ...r, ...run } : r));
+        });
+        queryClient.setQueryData(queryKeys.run(run.run_id), run);
+        const participant = envelope.data?.participant;
+        const alias = participant?.alias || run.participant_alias || "Participant";
+        const devId = participant?.device_id || run.participant_device_id || "Device";
+        const rps = envelope.data?.requests_per_second || run.requests_per_second || 5;
+        showToast.warning(
+          "Attack Started",
+          `${alias} (${devId}) started ${run.scenario || "attack"} at ${rps} req/s`
+        );
+      }
+    }),
+
+    realtimeClient.on("attack.detected", (envelope: WsEnvelope) => {
+      const data = envelope.data;
+      const runId = data?.run_id;
+      if (runId) {
+        queryClient.setQueryData(queryKeys.activeRuns, (prev: any[] = []) =>
+          prev.map((r) =>
+            r.run_id === runId
+              ? {
+                  ...r,
+                  detection_status: "detected",
+                  ttd_ms: data.ttd_ms,
+                  first_alert_id: data.alert_id,
+                }
+              : r
+          )
+        );
+        const participant = data?.participant;
+        const alias = participant?.alias || "Participant";
+        const devId = participant?.device_id || "Device";
+        const ttdSec = data.ttd_ms ? (data.ttd_ms / 1000).toFixed(1) : "?";
+        showToast.error(
+          "Intrusion Detected",
+          `Detected: ${data.scenario || "attack"} from ${alias} (${devId}), ${ttdSec} s after first request`
+        );
+      }
+    }),
+
     realtimeClient.on("attack.progress", (envelope: WsEnvelope) => {
       const run = envelope.data?.run || envelope.data;
       if (run && run.run_id) {

@@ -72,6 +72,9 @@ class ZapDriver:
             except Exception:
                 pass
 
+        from app.auth.security import mint_run_token
+        run_token = mint_run_token(run_id, attacker_id)
+
         async with httpx.AsyncClient(transport=transport, timeout=4.0) as client:
             for idx, (path_and_query, probe_name) in enumerate(CANARY_PROBES):
                 if stop_event.is_set():
@@ -79,8 +82,11 @@ class ZapDriver:
                     break
 
                 target_url = f"{base_url}{path_and_query}"
+                proxy_target_url = f"{base_url}/proxy{path_and_query}"
                 headers = {
                     "X-Attack-Run-ID": run_id,
+                    "X-Run-Token": run_token,
+                    "X-Target-Origin": valid_origin,
                     "X-Sentinel-Identity": attacker_id,
                     "X-Sentinel-Actor": signed_actor,
                     "User-Agent": "SentinelFlow-CanaryProbeEngine/2.0",
@@ -91,17 +97,24 @@ class ZapDriver:
                 resp_bytes = 0
 
                 try:
-                    resp = await client.get(target_url, headers=headers)
+                    resp = await client.get(proxy_target_url, headers=headers)
                     latency_ms = round((time.perf_counter() - t0) * 1000, 2)
                     status_code = resp.status_code
                     resp_bytes = len(resp.content)
                     sent += 1
                 except Exception:
-                    latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-                    status_code = 403
-                    resp_bytes = 64
-                    sent += 1
-                    failed += 1
+                    try:
+                        resp = await client.get(target_url, headers=headers)
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = resp.status_code
+                        resp_bytes = len(resp.content)
+                        sent += 1
+                    except Exception:
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = 403
+                        resp_bytes = 64
+                        sent += 1
+                        failed += 1
 
                 path_clean = path_and_query.split("?")[0]
                 query_clean = path_and_query.split("?")[1] if "?" in path_and_query else ""
@@ -119,6 +132,7 @@ class ZapDriver:
                         attack_run_id=run_id,
                         target_origin=valid_origin,
                         user_agent="SentinelFlow-CanaryProbeEngine/2.0",
+                        telemetry_source="driver",
                     )
 
                 if effect_callback:
@@ -187,6 +201,10 @@ class ZapDriver:
             except Exception:
                 pass
 
+        from app.auth.security import mint_run_token
+        run_token = mint_run_token(run_id, attacker_id)
+        proxy_sensor_url = f"{base_url}/proxy/lab-target/sensor/port-probe"
+
         async with httpx.AsyncClient(transport=transport, timeout=3.0) as client:
             for idx, port in enumerate(DISTINCT_PORTS):
                 if stop_event.is_set():
@@ -195,6 +213,8 @@ class ZapDriver:
 
                 headers = {
                     "X-Attack-Run-ID": run_id,
+                    "X-Run-Token": run_token,
+                    "X-Target-Origin": valid_origin,
                     "X-Sentinel-Identity": attacker_id,
                     "X-Sentinel-Actor": signed_actor,
                     "User-Agent": "SentinelFlow-PortScanner/2.0",
@@ -204,16 +224,25 @@ class ZapDriver:
                 status_code = 200
                 try:
                     resp = await client.post(
-                        f"{sensor_url}?port={port}&protocol=TCP",
+                        f"{proxy_sensor_url}?port={port}&protocol=TCP",
                         headers=headers,
                     )
                     latency_ms = round((time.perf_counter() - t0) * 1000, 2)
                     status_code = resp.status_code
                     sent += 1
                 except Exception:
-                    latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-                    status_code = 404
-                    sent += 1
+                    try:
+                        resp = await client.post(
+                            f"{sensor_url}?port={port}&protocol=TCP",
+                            headers=headers,
+                        )
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = resp.status_code
+                        sent += 1
+                    except Exception:
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = 404
+                        sent += 1
 
                 # Log as connection record
                 if self.traffic_logger:
@@ -229,6 +258,7 @@ class ZapDriver:
                         attack_run_id=run_id,
                         target_origin=valid_origin,
                         user_agent="SentinelFlow-PortScanner/2.0",
+                        telemetry_source="driver",
                     )
 
                 if effect_callback:

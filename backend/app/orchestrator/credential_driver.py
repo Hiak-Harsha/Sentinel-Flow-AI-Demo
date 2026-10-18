@@ -97,6 +97,10 @@ class CredentialStuffingDriver:
             except Exception:
                 pass
 
+        from app.auth.security import mint_run_token
+        run_token = mint_run_token(run_id, attacker_id)
+        proxy_login_url = f"{base_url}/proxy{login_path}"
+
         async with httpx.AsyncClient(transport=transport, timeout=5.0) as client:
             for idx, acc in enumerate(accounts):
                 if stop_event.is_set():
@@ -108,6 +112,8 @@ class CredentialStuffingDriver:
 
                 headers = {
                     "X-Attack-Run-ID": run_id,
+                    "X-Run-Token": run_token,
+                    "X-Target-Origin": valid_origin,
                     "X-Sentinel-Identity": attacker_id,
                     "X-Sentinel-Actor": signed_actor,
                     "User-Agent": "SentinelFlow-AttackSimulator/2.0 (CredentialStuffingBot)",
@@ -121,7 +127,7 @@ class CredentialStuffingDriver:
 
                 try:
                     resp = await client.post(
-                        login_url,
+                        proxy_login_url,
                         content=body_bytes,
                         headers=headers,
                     )
@@ -135,14 +141,31 @@ class CredentialStuffingDriver:
                         success_count += 1
                     else:
                         failure_count += 1
-                except Exception as err:
-                    latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-                    status_code = 401  # Simulated auth failure on local network error
-                    resp_bytes = 0
-                    attempt_count += 1
-                    failure_count += 1
+                except Exception:
+                    try:
+                        resp = await client.post(
+                            login_url,
+                            content=body_bytes,
+                            headers=headers,
+                        )
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = resp.status_code
+                        resp_bytes = len(resp.content)
+                        attempt_count += 1
+                        if resp.status_code == 401 or resp.status_code == 403:
+                            failure_count += 1
+                        elif resp.status_code == 200:
+                            success_count += 1
+                        else:
+                            failure_count += 1
+                    except Exception:
+                        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                        status_code = 401
+                        resp_bytes = 0
+                        attempt_count += 1
+                        failure_count += 1
 
-                # Log to central TrafficLogger for FeaturePipeline -> DetectionEngine
+                # Log to central TrafficLogger as cross-check (proxy is ground truth)
                 if self.traffic_logger:
                     self.traffic_logger.log(
                         identity_id=attacker_id,
@@ -156,6 +179,7 @@ class CredentialStuffingDriver:
                         attack_run_id=run_id,
                         target_origin=valid_origin,
                         user_agent="SentinelFlow-AttackSimulator/2.0 (CredentialStuffingBot)",
+                        telemetry_source="driver",
                     )
 
                 if effect_callback:

@@ -86,6 +86,11 @@ class FeaturePipeline:
 
     def on_traffic_record(self, record: TrafficRecord) -> None:
         """Callback invoked whenever the reverse proxy or lab target logs a request."""
+        # Driver-side telemetry is logged strictly as a cross-check;
+        # Feature pipeline consumes independent proxy-observed telemetry.
+        if record.telemetry_source == "driver":
+            return
+
         now = record.timestamp_epoch
         identity_id = record.identity_id
 

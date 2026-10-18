@@ -186,12 +186,17 @@ async def start_participant_run(
         )
 
     # 9. Launch Scenario with Participant Attribution
+    participant_alias = actor.alias or (participant.get("alias") if participant else "Participant")
+    participant_device_id = (participant.get("device_id") if participant else actor.identity_id) or actor.identity_id
+
     try:
         run = await run_manager.start_run(
             scenario=req.scenario,
             target_origin=valid_target,
             launched_by="participant",
             participant_identity_id=actor.identity_id,
+            participant_alias=participant_alias,
+            participant_device_id=participant_device_id,
             attacker_identity=actor.identity_id,
             account_count=effects,
             duration_seconds=duration,

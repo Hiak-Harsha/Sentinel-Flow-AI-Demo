@@ -66,6 +66,21 @@ HTTP_REQUEST_DURATION_SECONDS = Histogram(
     buckets=[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0],
 )
 
+SENTINEL_TIME_TO_DETECT_SECONDS = Histogram(
+    "sentinel_time_to_detect_seconds",
+    "Time from first attack request to detection alert in seconds",
+    ["scenario"],
+    buckets=[0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 30.0, 60.0],
+)
+
+
+def record_time_to_detect(scenario: str, ttd_seconds: float) -> None:
+    """Record measured time-to-detect latency into Prometheus histogram."""
+    try:
+        SENTINEL_TIME_TO_DETECT_SECONDS.labels(scenario=scenario).observe(ttd_seconds)
+    except Exception as e:
+        logger.debug("Failed recording TTD metric: %s", e)
+
 
 def record_event_ingested(source: str, provenance: str) -> None:
     """Record an ingested telemetry or proxy event."""

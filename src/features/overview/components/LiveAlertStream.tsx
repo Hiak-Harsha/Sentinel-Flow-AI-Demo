@@ -55,7 +55,7 @@ export function LiveAlertStream({
         </div>
         <Link
           to="/alerts"
-          className="text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1 transition-colors"
+          className="text-xs text-[#d9a441] hover:text-[#d9a441]/80 font-medium inline-flex items-center gap-1 transition-colors"
         >
           View All ({alerts.length})
           <ArrowRight className="w-3 h-3" />
@@ -111,7 +111,7 @@ export function LiveAlertStream({
                   </Badge>
                   <Link
                     to={`/alerts/${encodeURIComponent(alertId)}`}
-                    className="p-1.5 rounded bg-[var(--surface-3)] text-slate-300 hover:text-white hover:bg-cyan-500/20 transition-colors"
+                    className="p-1.5 rounded bg-[var(--surface-3)] text-slate-300 hover:text-white hover:bg-[#d9a441]/20 transition-colors"
                     title="Open Incident Drawer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />

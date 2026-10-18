@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     >
       {/* Brand Header (56px) */}
       <div className="h-14 flex items-center px-4 border-b border-[rgba(255,255,255,0.07)] gap-3 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#ffb454] to-[#fe9a00] flex items-center justify-center shadow-sm shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-[#d9a441] flex items-center justify-center shadow-sm shrink-0">
           <Shield className="w-4 h-4 text-[#1a1203]" />
         </div>
         {!controlledCollapsed && (

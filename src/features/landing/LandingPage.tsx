@@ -68,7 +68,7 @@ export default function LandingPage() {
       {/* Top Brand Bar */}
       <header className="max-w-5xl mx-auto w-full flex items-center justify-between pb-6 border-b border-[rgba(255,255,255,0.07)]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#ffb454] to-[#fe9a00] flex items-center justify-center shadow-sm">
+          <div className="w-8 h-8 rounded-lg bg-[#d9a441] flex items-center justify-center shadow-sm">
             <Shield className="w-4 h-4 text-[#1a1203]" />
           </div>
           <div className="flex flex-col">

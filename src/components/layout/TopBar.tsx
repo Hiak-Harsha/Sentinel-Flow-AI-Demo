@@ -104,7 +104,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* Brand logo & title on mobile / when collapsed */}
         <div className="flex items-center gap-2 shrink-0 md:hidden">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ffb454] to-[#fe9a00] flex items-center justify-center shadow-sm shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-[#d9a441] flex items-center justify-center shadow-sm shrink-0">
             <Shield className="w-4 h-4 text-[#1a1203]" />
           </div>
           <span className="font-display font-bold text-sm tracking-tight text-[#f0f2f5]">
@@ -210,7 +210,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title="Toggle Live Incidents Rail"
           aria-label="Toggle Live Incidents Rail"
         >
-          <Radio className={`w-3.5 h-3.5 ${activeCount > 0 ? "text-[#e5534b] animate-pulse" : "text-[#d9a441]"}`} />
+          <Radio className={`w-3.5 h-3.5 ${activeCount > 0 ? "text-[#e5534b]" : "text-[#d9a441]"}`} />
           <span className="font-bold">{activeCount} ACTIVE</span>
           {unackCount > 0 && (
             <span className="text-[10px] bg-[#1a1e22] text-[#9aa0a6] px-1 rounded border border-[rgba(255,255,255,0.08)]">

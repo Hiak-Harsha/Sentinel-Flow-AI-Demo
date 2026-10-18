@@ -47,7 +47,7 @@ export function RunReportModal({ report, isOpen, onClose }: RunReportModalProps)
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <FileText className="w-5 h-5 text-cyan-400" />
+          <FileText className="w-5 h-5 text-[#d9a441]" />
           <span>Attack Run Assessment Report</span>
         </div>
       }
@@ -89,7 +89,7 @@ export function RunReportModal({ report, isOpen, onClose }: RunReportModalProps)
         <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
           <div className="p-2.5 bg-[var(--surface-1)] flex justify-between">
             <span className="text-[var(--text-muted)]">Scenario Executed</span>
-            <span className="font-bold text-cyan-400">{report.scenario}</span>
+            <span className="font-bold text-[#d9a441]">{report.scenario}</span>
           </div>
 
           <div className="p-2.5 flex justify-between">
@@ -119,7 +119,7 @@ export function RunReportModal({ report, isOpen, onClose }: RunReportModalProps)
 
           <div className="p-2.5 flex justify-between">
             <span className="text-[var(--text-muted)]">Conformal Coverage</span>
-            <span className="text-purple-400 font-bold">{report.conformalCoveragePct}%</span>
+            <span className="text-[#d9a441] font-bold">{report.conformalCoveragePct}%</span>
           </div>
         </div>
 

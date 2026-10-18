@@ -31,7 +31,7 @@ export function ProvenanceFilter({ value, onChange, className = "" }: Provenance
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-cyan-500 ${
+            className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#d9a441] ${
               isSelected
                 ? "bg-[var(--surface-3)] text-[var(--text-primary)] shadow-xs"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
@@ -43,8 +43,8 @@ export function ProvenanceFilter({ value, onChange, className = "" }: Provenance
                   opt.id === "live"
                     ? "bg-emerald-400"
                     : opt.id === "replay"
-                    ? "bg-purple-400"
-                    : "bg-amber-400"
+                    ? "bg-slate-400"
+                    : "bg-[#d9a441]"
                 }`}
               />
             )}

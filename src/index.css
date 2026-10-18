@@ -82,13 +82,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle tech grid background */
-.cyber-grid {
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
+
 
 /* NIDS specific styles */
 .nids-card {
@@ -145,31 +139,7 @@ a:focus-visible {
   color: #ffffff;
 }
 
-.ambient-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(80px);
-  pointer-events: none;
-  opacity: 0.3;
-}
 
-.ambient-orb-one {
-  width: 32rem;
-  height: 32rem;
-  top: -10rem;
-  right: -8rem;
-  background: radial-gradient(circle, rgba(254, 154, 0, 0.08), transparent 70%);
-  animation: drift 14s ease-in-out infinite alternate;
-}
-
-.ambient-orb-two {
-  width: 28rem;
-  height: 28rem;
-  bottom: -10rem;
-  left: -8rem;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.04), transparent 70%);
-  animation: drift 18s ease-in-out infinite alternate-reverse;
-}
 
 .eyebrow {
   font-size: 0.6875rem;
@@ -262,16 +232,6 @@ a:focus-visible {
 }
 
 /* Animations */
-@keyframes drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(-1.5rem, 2rem, 0) scale(1.08); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.5; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
-}
-
 @keyframes flowParticle {
   0% { transform: translateY(0) scale(0.8); opacity: 0; }
   20% { opacity: 1; }
@@ -291,9 +251,7 @@ a:focus-visible {
   100% { transform: rotate(360deg); }
 }
 
-.animate-pulse-glow {
-  animation: pulseGlow 2.5s ease-in-out infinite;
-}
+
 
 .animate-radar {
   animation: radarSweep 4s linear infinite;

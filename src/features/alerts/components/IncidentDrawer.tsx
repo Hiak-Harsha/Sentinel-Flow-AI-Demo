@@ -190,8 +190,8 @@ export function IncidentDrawer({
         {/* Defensive Mitigation Controls */}
         <div className="p-3.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#d9a441] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#d9a441]" />
               Active Defensive Countermeasures
             </span>
             {targetIdentity && (

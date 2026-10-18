@@ -41,7 +41,7 @@ export function LiveEffectTimeline({
     <Card className={className}>
       <CardHeader className="pb-3 border-b border-[var(--border-subtle)] flex flex-row items-center justify-between">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-cyan-400" />
+          <Activity className="w-4 h-4 text-[#d9a441]" />
           <CardTitle className="text-sm font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Live Scenario Progress & Traffic Effects
           </CardTitle>
@@ -61,13 +61,13 @@ export function LiveEffectTimeline({
               <span className="text-[var(--text-muted)]">
                 Scenario: <strong className="text-[var(--text-primary)]">{runStatus.scenario}</strong>
               </span>
-              <span className="text-cyan-400 font-semibold">{progressPct}%</span>
+              <span className="text-[#d9a441] font-semibold">{progressPct}%</span>
             </div>
 
             <div className="w-full bg-[var(--surface-3)] h-2 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  isRunning ? "bg-rose-500" : "bg-cyan-500"
+                  isRunning ? "bg-rose-500" : "bg-[#d9a441]"
                 }`}
                 style={{ width: `${progressPct}%` }}
               />

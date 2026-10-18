@@ -38,7 +38,7 @@ export function KpiStrip({
       <Card variant="subtle" className="p-3.5 flex flex-col justify-between">
         <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
           <span className="font-medium">Ingestion Rate</span>
-          <Activity className="w-3.5 h-3.5 text-cyan-400" />
+          <Activity className="w-3.5 h-3.5 text-[var(--accent-solid)]" />
         </div>
         <div className="mt-2">
           <Stat
@@ -91,7 +91,7 @@ export function KpiStrip({
       <Card variant="subtle" className="p-3.5 flex flex-col justify-between">
         <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
           <span className="font-medium">Mean Time to Detect</span>
-          <Clock className="w-3.5 h-3.5 text-indigo-400" />
+          <Clock className="w-3.5 h-3.5 text-[var(--accent-solid)]" />
         </div>
         <div className="mt-2">
           <Stat

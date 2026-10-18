@@ -62,15 +62,6 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
     <div className={`w-full ${className}`} style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <defs>
-            {series.map((s) => (
-              <linearGradient key={`grad-${s.key}`} id={`grad-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={s.color} stopOpacity={s.fillOpacity ?? 0.3} />
-                <stop offset="95%" stopColor={s.color} stopOpacity={0.0} />
-              </linearGradient>
-            ))}
-          </defs>
-
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.05)" />
 
           <XAxis
@@ -99,8 +90,8 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
               name={s.name || s.key}
               stroke={s.color}
               strokeWidth={2}
-              fillOpacity={1}
-              fill={`url(#grad-${s.key})`}
+              fillOpacity={s.fillOpacity ?? 0.08}
+              fill={s.color}
             />
           ))}
         </AreaChart>

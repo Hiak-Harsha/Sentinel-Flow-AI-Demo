@@ -145,7 +145,7 @@ export function BenchmarkComparison({
                 <tr
                   key={`${displayName}-${idx}`}
                   className={`hover:bg-[var(--surface-2)] transition-colors ${
-                    isSelected ? "bg-cyan-500/5 font-semibold" : ""
+                    isSelected ? "bg-[#d9a441]/10 font-semibold" : ""
                   }`}
                 >
                   <td className="py-3 px-4 font-sans flex items-center gap-2">
@@ -158,7 +158,7 @@ export function BenchmarkComparison({
                     )}
                   </td>
 
-                  <td className="py-3 px-3 text-cyan-400 font-bold">
+                  <td className="py-3 px-3 text-[#d9a441] font-bold">
                     {prAucStr}
                   </td>
 

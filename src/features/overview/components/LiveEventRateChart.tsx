@@ -44,7 +44,7 @@ export function LiveEventRateChart({
         </div>
 
         {activeAttack && (
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono animate-pulse">
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono">
             <Zap className="w-3.5 h-3.5 text-rose-400" />
             <span>Active Scenario: {activeAttack.scenario}</span>
           </div>

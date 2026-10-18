@@ -1,44 +1,50 @@
 /**
- * Sentinel Flow v2 Design System - Tokens (Graphite & Amber Instrument Panel)
- * Authoritative visual reference: BharatSR reference specifications
+ * Sentinel Flow v2 Design System - Tokens (Neutral Graphite & Muted Brass)
+ * Authoritative visual reference: Clean technical SOC instrument panel
  * All contrast ratios verified for WCAG AA (minimum 4.5:1 for body text, 3:1 for large text / UI elements).
  */
 
 :root {
-  /* Surfaces — graphite, measured from the references */
-  --bg:            #090c10;
-  --surface-1:     #0f1013;   /* cards */
-  --surface-2:     #111417;   /* raised / inputs */
-  --surface-3:     #16181c;   /* hover, table header */
-  --border:        rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  /* Surfaces — neutral graphite hierarchy */
+  --bg:            #0e1012;   /* canvas */
+  --surface-1:     #14171a;   /* cards / panels */
+  --surface-2:     #1a1e22;   /* raised inputs / elevated containers */
+  --surface-3:     #22272c;   /* hover, active rows, table headers */
+  --border:        #262b32;   /* subtle borders */
+  --border-subtle: #262b32;
+  --border-strong: #343b44;   /* emphasized borders */
 
-  /* Brand — warm amber */
-  --accent:        #ffb454;   /* landing / text accents */
-  --accent-solid:  #fe9a00;   /* primary buttons, active states */
-  --accent-wash:   #2d1f0b;   /* active nav fill, tinted tiles */
-  --accent-ink:    #1a1203;   /* text on amber solid button */
+  /* Brand — single accent: muted brass */
+  --accent:        #d9a441;   /* solid brass */
+  --accent-solid:  #d9a441;   /* primary interactive elements */
+  --accent-muted:  #a87d2b;   /* darker brass */
+  --accent-wash:   rgba(217, 164, 65, 0.12); /* tinted backgrounds */
+  --accent-ink:    #0e1012;   /* dark text on brass solid button */
 
   /* Text hierarchy */
-  --text:          #e9edf2;
-  --text-muted:    #9aa4b2;
-  --text-faint:    #5f6975;
+  --text:          #f7fafc;   /* primary text */
+  --text-primary:  #f7fafc;
+  --text-muted:    #a0aec0;   /* secondary text */
+  --text-secondary:#a0aec0;
+  --text-faint:    #718096;   /* tertiary / disabled text */
 
-  /* Supporting accents */
-  --cool:          #14b8a6;   /* teal used for eyebrows */
-  --index:         #6366f1;   /* indigo used for numbered section labels */
+  /* Semantic scale */
+  --danger:        #d64545;
+  --warning:       #d9a441;
+  --success:       #38a169;
+  --neutral:       #718096;
 
-  /* Severity scale (separate scale, never amber) */
-  --sev-critical:  #f4526b;
-  --sev-high:      #ff7a45;
-  --sev-elevated:  #e9c46a;
-  --sev-low:       #3ddc97;
-  --sev-info:      #5aa9ff;
+  /* Severity scale */
+  --sev-critical:  #d64545;
+  --sev-high:      #e26d40;
+  --sev-elevated:  #d9a441;
+  --sev-low:       #38a169;
+  --sev-info:      #a0aec0;
 
   /* Provenance tags */
-  --provenance-live:      #3ddc97;
-  --provenance-replay:    #a78bfa;
-  --provenance-simulated: #5aa9ff;
+  --provenance-live:      #38a169;
+  --provenance-replay:    #d9a441;
+  --provenance-simulated: #a0aec0;
 
   /* Spacing Scale (4/8/12/16/24/32/48/64) */
   --space-1:  4px;
@@ -50,11 +56,11 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Radii */
-  --radius-input:  8px;
-  --radius-btn:    8px;
-  --radius-card:   12px;
-  --radius-hero:   20px;
+  /* Radii — clean, intentional, non-exaggerated */
+  --radius-input:  6px;
+  --radius-btn:    6px;
+  --radius-card:   10px;
+  --radius-hero:   12px;
   --radius-pill:   9999px;
 
   /* Backward Compatibility Aliases */
@@ -62,42 +68,42 @@
   --sf-surface-1: var(--surface-1);
   --sf-surface-2: var(--surface-2);
   --sf-surface-3: var(--surface-3);
-  --sf-border-subtle: var(--border);
+  --sf-border-subtle: var(--border-subtle);
   --sf-border-default: var(--border);
   --sf-border-strong: var(--border-strong);
   --sf-border-focus: var(--accent-solid);
-  --sf-text-primary: var(--text);
-  --sf-text-secondary: var(--text-muted);
+  --sf-text-primary: var(--text-primary);
+  --sf-text-secondary: var(--text-secondary);
   --sf-text-muted: var(--text-faint);
   --sf-accent-primary: var(--accent-solid);
   --sf-accent-hover: var(--accent);
-  --sf-accent-muted: var(--accent-wash);
-  --sf-accent-glow: rgba(254, 154, 0, 0.22);
+  --sf-accent-muted: var(--accent-muted);
+  --sf-accent-glow: none;
 
   --sf-severity-critical: var(--sev-critical);
-  --sf-severity-critical-bg: rgba(244, 82, 107, 0.14);
-  --sf-severity-critical-border: rgba(244, 82, 107, 0.35);
-  --sf-severity-critical-text: #ff7f92;
+  --sf-severity-critical-bg: rgba(214, 69, 69, 0.12);
+  --sf-severity-critical-border: rgba(214, 69, 69, 0.35);
+  --sf-severity-critical-text: #fc8181;
 
   --sf-severity-high: var(--sev-high);
-  --sf-severity-high-bg: rgba(255, 122, 69, 0.14);
-  --sf-severity-high-border: rgba(255, 122, 69, 0.35);
-  --sf-severity-high-text: #ff9b73;
+  --sf-severity-high-bg: rgba(226, 109, 64, 0.12);
+  --sf-severity-high-border: rgba(226, 109, 64, 0.35);
+  --sf-severity-high-text: #f6ad55;
 
   --sf-severity-elevated: var(--sev-elevated);
-  --sf-severity-elevated-bg: rgba(233, 196, 106, 0.14);
-  --sf-severity-elevated-border: rgba(233, 196, 106, 0.35);
-  --sf-severity-elevated-text: #f0d084;
+  --sf-severity-elevated-bg: rgba(217, 164, 65, 0.12);
+  --sf-severity-elevated-border: rgba(217, 164, 65, 0.35);
+  --sf-severity-elevated-text: #d9a441;
 
   --sf-severity-low: var(--sev-low);
-  --sf-severity-low-bg: rgba(61, 220, 151, 0.14);
-  --sf-severity-low-border: rgba(61, 220, 151, 0.35);
-  --sf-severity-low-text: #6ee7b7;
+  --sf-severity-low-bg: rgba(56, 161, 105, 0.12);
+  --sf-severity-low-border: rgba(56, 161, 105, 0.35);
+  --sf-severity-low-text: #68d391;
 
   --sf-provenance-live: var(--provenance-live);
-  --sf-provenance-live-bg: rgba(61, 220, 151, 0.12);
+  --sf-provenance-live-bg: rgba(56, 161, 105, 0.12);
   --sf-provenance-replay: var(--provenance-replay);
-  --sf-provenance-replay-bg: rgba(167, 139, 250, 0.12);
+  --sf-provenance-replay-bg: rgba(217, 164, 65, 0.12);
   --sf-provenance-simulated: var(--provenance-simulated);
-  --sf-provenance-simulated-bg: rgba(90, 169, 255, 0.12);
+  --sf-provenance-simulated-bg: rgba(160, 174, 192, 0.12);
 }

@@ -115,29 +115,7 @@ export function LandingHeroAnimation() {
             className="w-full h-full select-none"
             preserveAspectRatio="xMidYMid meet"
           >
-            <defs>
-              {/* Gradients */}
-              <linearGradient id="normalPulseGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.2" />
-              </linearGradient>
-              <linearGradient id="attackPulseGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#f43f5e" stopOpacity="1" />
-                <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.4" />
-              </linearGradient>
-              <filter id="glowGreen" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-              <filter id="glowRose" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-              <filter id="glowAmber" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
+
 
             {/* Background Grid Pattern */}
             <g opacity="0.15">
@@ -188,14 +166,14 @@ export function LandingHeroAnimation() {
             {!prefersReducedMotion && (
               <>
                 {/* Normal pulses */}
-                <circle r="4" fill="#10b981" filter="url(#glowGreen)">
+                <circle r="4" fill="#10b981">
                   <animateMotion
                     path="M 170 90 C 240 90, 260 210, 320 230"
                     dur="2.4s"
                     repeatCount="indefinite"
                   />
                 </circle>
-                <circle r="4" fill="#10b981" filter="url(#glowGreen)">
+                <circle r="4" fill="#10b981">
                   <animateMotion
                     path="M 170 170 C 240 170, 260 230, 320 240"
                     dur="2.8s"
@@ -203,7 +181,7 @@ export function LandingHeroAnimation() {
                     repeatCount="indefinite"
                   />
                 </circle>
-                <circle r="4" fill="#10b981" filter="url(#glowGreen)">
+                <circle r="4" fill="#10b981">
                   <animateMotion
                     path="M 170 370 C 240 370, 260 270, 320 260"
                     dur="3.1s"
@@ -215,7 +193,7 @@ export function LandingHeroAnimation() {
                 {/* Attacker pulses: calm when benign, rapid and jagged when attacker active */}
                 {isAttackerActive ? (
                   <>
-                    <circle r="5" fill="#f43f5e" filter="url(#glowRose)">
+                    <circle r="5" fill="#f43f5e">
                       <animateMotion
                         path="M 170 270 C 240 270, 260 250, 320 250"
                         dur="0.8s"
@@ -274,21 +252,21 @@ export function LandingHeroAnimation() {
             <path
               d="M 440 230 C 480 230, 490 100, 540 90"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
               strokeDasharray={isModelAnalyzing ? "3 3" : "none"}
             />
             <path
               d="M 440 240 C 480 240, 490 160, 540 160"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
               strokeDasharray={isModelAnalyzing ? "3 3" : "none"}
             />
             <path
               d="M 440 250 C 480 250, 490 230, 540 230"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
               strokeDasharray={isModelAnalyzing ? "3 3" : "none"}
             />
@@ -297,19 +275,19 @@ export function LandingHeroAnimation() {
             <path
               d="M 700 90 C 730 90, 740 150, 770 160"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
             />
             <path
               d="M 700 160 L 770 160"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
             />
             <path
               d="M 700 230 C 730 230, 740 170, 770 160"
               fill="none"
-              stroke={isModelAnalyzing ? "#818cf8" : "#334155"}
+              stroke={isModelAnalyzing ? "#d9a441" : "#334155"}
               strokeWidth="1.5"
             />
 
@@ -321,7 +299,6 @@ export function LandingHeroAnimation() {
                 stroke="#f43f5e"
                 strokeWidth="2.5"
                 strokeDasharray="4 2"
-                filter="url(#glowRose)"
               />
             )}
 
@@ -412,7 +389,6 @@ export function LandingHeroAnimation() {
                 fill="#111417"
                 stroke="#fe9a00"
                 strokeWidth={isProxyInspecting ? "2" : "1"}
-                filter={isProxyInspecting ? "url(#glowAmber)" : "none"}
               />
               <text x="60" y="24" textAnchor="middle" fill="#fe9a00" fontSize="10" fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 REVERSE PROXY
@@ -444,14 +420,14 @@ export function LandingHeroAnimation() {
                 width="160"
                 height="44"
                 rx="8"
-                fill="#091428"
-                stroke={isModelAnalyzing ? "#818cf8" : "#1e293b"}
+                fill="#14171a"
+                stroke={isModelAnalyzing ? "#d9a441" : "#1e293b"}
                 strokeWidth={isModelAnalyzing ? "1.5" : "1"}
               />
-              <text x="12" y="18" fill="#c7d2fe" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
+              <text x="12" y="18" fill="#f7fafc" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
                 Layer 1: Supervised Model
               </text>
-              <text x="12" y="32" fill="#818cf8" fontSize="8" fontFamily="JetBrains Mono, monospace">
+              <text x="12" y="32" fill="#d9a441" fontSize="8" fontFamily="JetBrains Mono, monospace">
                 Random Forest (UNSW-NB15)
               </text>
             </g>
@@ -462,14 +438,14 @@ export function LandingHeroAnimation() {
                 width="160"
                 height="44"
                 rx="8"
-                fill="#091428"
-                stroke={isModelAnalyzing ? "#818cf8" : "#1e293b"}
+                fill="#14171a"
+                stroke={isModelAnalyzing ? "#d9a441" : "#1e293b"}
                 strokeWidth={isModelAnalyzing ? "1.5" : "1"}
               />
-              <text x="12" y="18" fill="#c7d2fe" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
+              <text x="12" y="18" fill="#f7fafc" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
                 Layer 2: Online Anomaly
               </text>
-              <text x="12" y="32" fill="#818cf8" fontSize="8" fontFamily="JetBrains Mono, monospace">
+              <text x="12" y="32" fill="#d9a441" fontSize="8" fontFamily="JetBrains Mono, monospace">
                 Isolation Forest Baseline
               </text>
             </g>
@@ -480,14 +456,14 @@ export function LandingHeroAnimation() {
                 width="160"
                 height="44"
                 rx="8"
-                fill="#091428"
-                stroke={isModelAnalyzing ? "#818cf8" : "#1e293b"}
+                fill="#14171a"
+                stroke={isModelAnalyzing ? "#d9a441" : "#1e293b"}
                 strokeWidth={isModelAnalyzing ? "1.5" : "1"}
               />
-              <text x="12" y="18" fill="#c7d2fe" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
+              <text x="12" y="18" fill="#f7fafc" fontSize="10" fontWeight="bold" fontFamily="Inter, sans-serif">
                 Layer 3: Rule Correlator
               </text>
-              <text x="12" y="32" fill="#818cf8" fontSize="8" fontFamily="JetBrains Mono, monospace">
+              <text x="12" y="32" fill="#d9a441" fontSize="8" fontFamily="JetBrains Mono, monospace">
                 Burst / Cadence / Churn
               </text>
             </g>
@@ -499,9 +475,8 @@ export function LandingHeroAnimation() {
                 height="90"
                 rx="12"
                 fill={isAlertFired ? "#3b0716" : "#0f172a"}
-                stroke={isAlertFired ? "#f43f5e" : isModelAnalyzing ? "#818cf8" : "#334155"}
+                stroke={isAlertFired ? "#f43f5e" : isModelAnalyzing ? "#d9a441" : "#334155"}
                 strokeWidth={isAlertFired ? "2" : "1.5"}
-                filter={isAlertFired ? "url(#glowRose)" : "none"}
               />
               <text x="60" y="24" textAnchor="middle" fill="#cbd5e1" fontSize="9" fontWeight="bold" fontFamily="JetBrains Mono, monospace">
                 FUSED SCORE

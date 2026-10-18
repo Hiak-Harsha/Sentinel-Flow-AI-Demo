@@ -22,11 +22,11 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
 
   if (norm === "replay") {
     label = "REPLAY";
-    style = "bg-purple-950/60 border-purple-500/40 text-purple-300";
+    style = "bg-[#22272c] border-[#343b44] text-[#a0aec0]";
     Icon = RotateCcw;
   } else if (norm === "simulated" || norm === "simulation") {
     label = "SIMULATED";
-    style = "bg-sky-950/60 border-sky-500/40 text-sky-300";
+    style = "bg-[#a87d2b]/20 border-[#d9a441]/40 text-[#d9a441]";
     Icon = FlaskConical;
   }
 

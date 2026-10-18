@@ -45,7 +45,7 @@ export function JoinForm({
   return (
     <Card className={`max-w-md mx-auto p-6 space-y-5 ${className}`}>
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 mx-auto flex items-center justify-center">
+        <div className="w-12 h-12 rounded-2xl bg-[#d9a441]/10 border border-[#d9a441]/30 text-[#d9a441] mx-auto flex items-center justify-center">
           <Shield className="w-6 h-6" />
         </div>
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
@@ -56,8 +56,8 @@ export function JoinForm({
         </p>
       </div>
 
-      <div className="p-3 rounded-lg bg-cyan-950/40 border border-cyan-500/20 text-[11px] text-cyan-300/90 leading-relaxed space-y-1">
-        <div className="font-semibold text-cyan-300">💡 Participant Access Info:</div>
+      <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] leading-relaxed space-y-1">
+        <div className="font-semibold text-[#d9a441]">💡 Participant Access Info:</div>
         <div>Participants do <strong className="text-white">not require a password</strong>. Simply choose any handle and join using the active room code.</div>
       </div>
 
@@ -70,7 +70,7 @@ export function JoinForm({
             <button
               type="button"
               onClick={() => setJoinCode(defaultJoinCode || "SF-DEMO")}
-              className="text-[11px] text-cyan-400 hover:text-cyan-300 font-mono inline-flex items-center gap-1 cursor-pointer"
+              className="text-[11px] text-[#d9a441] hover:text-[#d9a441]/80 font-mono inline-flex items-center gap-1 cursor-pointer"
             >
               <Sparkles className="w-3 h-3" />
               Active: {defaultJoinCode || "SF-DEMO"}
@@ -82,10 +82,10 @@ export function JoinForm({
             placeholder={defaultJoinCode || "SF-DEMO"}
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] font-mono text-sm uppercase text-cyan-300 placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-cyan-500 tracking-wider text-center font-bold"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] font-mono text-sm uppercase text-[#d9a441] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#d9a441] tracking-wider text-center font-bold"
           />
           <div className="text-[11px] text-[var(--text-muted)] font-mono text-center">
-            Accepted: <span className="text-cyan-400 font-bold">{defaultJoinCode || "SF-DEMO"}</span> (or <span className="text-slate-400">SF-DEMO</span>)
+            Accepted: <span className="text-[#d9a441] font-bold">{defaultJoinCode || "SF-DEMO"}</span> (or <span className="text-slate-400">SF-DEMO</span>)
           </div>
         </div>
 
@@ -97,7 +97,7 @@ export function JoinForm({
             <button
               type="button"
               onClick={handleQuickFill}
-              className="text-[11px] text-cyan-400 hover:text-cyan-300 font-mono cursor-pointer"
+              className="text-[11px] text-[#d9a441] hover:text-[#d9a441]/80 font-mono cursor-pointer"
             >
               Quick-Fill Demo User
             </button>
@@ -108,7 +108,7 @@ export function JoinForm({
             placeholder="e.g. Alice-Laptop or User-01"
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#d9a441]"
           />
         </div>
 

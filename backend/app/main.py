@@ -582,6 +582,8 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    if run_manager:
+        run_manager.shutdown()
     replay_engine.stop()
     if host_sensor.enabled:
         await host_sensor.stop()

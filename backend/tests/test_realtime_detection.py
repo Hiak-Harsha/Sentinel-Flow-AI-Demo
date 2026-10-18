@@ -37,12 +37,24 @@ def _setup_active_session_and_participant(client: TestClient, alias: str = "Maya
     sess_data = sess_res.json()
     room_code = sess_data.get("session", {}).get("join_code") or sess_data.get("join_code", "SF-TEST")
 
-    # Ensure phase is EXERCISE_OPEN
+    # Ensure phase is EXERCISE_OPEN and scenarios are authorized
     op_token = create_access_token(identity_id="op_admin", alias="Instructor", role="operator")
+    op_headers = {"Authorization": f"Bearer {op_token}"}
     client.post(
         "/api/v1/operator/session/phase",
         json={"phase": "EXERCISE_OPEN"},
-        headers={"Authorization": f"Bearer {op_token}"},
+        headers=op_headers,
+    )
+    client.put(
+        "/api/v1/operator/authorization",
+        headers=op_headers,
+        json={
+            "target_origin": "http://127.0.0.1:8000",
+            "confirmed_ownership": True,
+            "enabled_scenarios": ["burst_dos", "credential_stuffing", "port_scan", "scraping", "canary_probe"],
+            "quota_per_participant": 10,
+            "global_concurrency_cap": 10,
+        },
     )
 
     # 2. Join participant

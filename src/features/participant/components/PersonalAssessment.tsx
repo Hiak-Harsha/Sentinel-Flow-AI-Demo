@@ -31,8 +31,8 @@ export function PersonalAssessment({
   return (
     <div className={`space-y-4 max-w-md mx-auto ${className}`}>
       {/* What you are doing explainer panel */}
-      <Card className="p-4 bg-[var(--surface-1)] border-cyan-500/20 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400">
+      <Card className="p-4 bg-[var(--surface-1)] border-[var(--border-subtle)] space-y-2">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-solid)]">
           <Info className="w-4 h-4" />
           <span>Classroom SOC Simulation Participant</span>
         </div>
@@ -90,7 +90,7 @@ export function PersonalAssessment({
           </div>
           <div>
             <span>Channel:</span>{" "}
-            <span className="text-cyan-400 font-semibold">Private WS</span>
+            <span className="text-[var(--accent-solid)] font-semibold">Private WS</span>
           </div>
         </div>
       </Card>

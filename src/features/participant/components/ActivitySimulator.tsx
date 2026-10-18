@@ -17,7 +17,7 @@ export function ActivitySimulator({
   return (
     <Card className={`max-w-md mx-auto p-4 space-y-3 ${className}`}>
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-        <Zap className="w-3.5 h-3.5 text-cyan-400" />
+        <Zap className="w-3.5 h-3.5 text-[var(--accent-solid)]" />
         Interactive Traffic Generator
       </div>
       <p className="text-xs text-[var(--text-muted)]">

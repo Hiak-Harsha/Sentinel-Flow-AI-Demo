@@ -38,8 +38,6 @@ export const Sparkline: React.FC<SparklineProps> = ({
 
   const pathD = `M ${points.join(" L ")}`;
   const areaD = `${pathD} L ${width - padding},${height} L ${padding},${height} Z`;
-  const gradientId = React.useId();
-
   return (
     <svg
       width={width}
@@ -47,14 +45,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
       className={`overflow-visible shrink-0 ${className}`}
       viewBox={`0 0 ${width} ${height}`}
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.25} />
-          <stop offset="100%" stopColor={color} stopOpacity={0.0} />
-        </linearGradient>
-      </defs>
-
-      {fill && <path d={areaD} fill={`url(#${gradientId})`} />}
+      {fill && <path d={areaD} fill={color} fillOpacity={0.08} />}
       <path
         d={pathD}
         fill="none"

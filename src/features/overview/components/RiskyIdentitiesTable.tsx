@@ -142,7 +142,7 @@ export function RiskyIdentitiesTable({
                           <div className="w-full bg-[var(--surface-3)] h-1.5 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
-                                maturity >= 0.8 ? "bg-emerald-400" : maturity >= 0.4 ? "bg-cyan-400" : "bg-amber-400"
+                                maturity >= 0.8 ? "bg-emerald-400" : maturity >= 0.4 ? "bg-[#d9a441]" : "bg-slate-500"
                               }`}
                               style={{ width: `${Math.min(100, maturityPct)}%` }}
                             />
@@ -164,7 +164,7 @@ export function RiskyIdentitiesTable({
                         <Link
                           to={`/devices/${encodeURIComponent(item.id)}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--surface-2)] text-xs text-cyan-400 hover:text-cyan-300 hover:bg-[var(--surface-3)] transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--surface-2)] text-xs text-[#d9a441] hover:text-[#d9a441]/80 hover:bg-[var(--surface-3)] transition-colors"
                         >
                           <span>Drilldown</span>
                           <ExternalLink className="w-3 h-3" />

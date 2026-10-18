@@ -97,7 +97,7 @@ export function ScenarioSelector({
                 onClick={() => !isRunning && handleSelect(scenario)}
                 className={`p-3 rounded-lg border transition-all cursor-pointer text-xs space-y-1.5 ${
                   isSelected
-                    ? "bg-cyan-500/10 border-cyan-500/50 text-[var(--text-primary)] ring-1 ring-cyan-500/30"
+                    ? "bg-[#d9a441]/10 border-[#d9a441]/50 text-[var(--text-primary)] ring-1 ring-[#d9a441]/30"
                     : "bg-[var(--surface-1)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]"
                 } ${isRunning ? "opacity-60 cursor-not-allowed" : ""}`}
               >
@@ -120,7 +120,7 @@ export function ScenarioSelector({
         {/* Parameter Sliders */}
         <div className="p-3.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] space-y-3 text-xs">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-            <Settings2 className="w-3.5 h-3.5 text-cyan-400" />
+            <Settings2 className="w-3.5 h-3.5 text-[#d9a441]" />
             Execution Parameters
           </div>
 
@@ -139,7 +139,7 @@ export function ScenarioSelector({
                 value={duration}
                 disabled={isRunning}
                 onChange={(e) => setDuration(Number(e.target.value))}
-                className="w-full accent-cyan-500 cursor-pointer"
+                className="w-full accent-[#d9a441] cursor-pointer"
               />
             </div>
 
@@ -157,7 +157,7 @@ export function ScenarioSelector({
                 value={rps}
                 disabled={isRunning}
                 onChange={(e) => setRps(Number(e.target.value))}
-                className="w-full accent-cyan-500 cursor-pointer"
+                className="w-full accent-[#d9a441] cursor-pointer"
               />
             </div>
           </div>

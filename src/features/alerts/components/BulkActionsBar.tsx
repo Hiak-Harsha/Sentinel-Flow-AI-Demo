@@ -20,9 +20,9 @@ export function BulkActionsBar({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[var(--surface-3)] border border-cyan-500/40 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[var(--surface-3)] border border-[#d9a441]/40 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="flex items-center gap-2 text-xs font-semibold">
-        <CheckSquare className="w-4 h-4 text-cyan-400" />
+        <CheckSquare className="w-4 h-4 text-[#d9a441]" />
         <span>{selectedCount} selected</span>
       </div>
 

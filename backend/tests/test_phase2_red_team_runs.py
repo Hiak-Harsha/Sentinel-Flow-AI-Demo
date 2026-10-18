@@ -183,13 +183,13 @@ def test_participant_quota_enforced(
     r1 = client.post("/api/v1/red/runs", headers=pt_headers, json={"scenario": "port_scan"})
     assert r1.status_code == 201
 
+    # Stop Quinn's first run so participant concurrent run limit is not tripped
+    client.post(f"/api/v1/red/runs/{r1.json()['run_id']}/stop", headers=pt_headers)
+
     # Run 2: Exceeds quota (429)
     r2 = client.post("/api/v1/red/runs", headers=pt_headers, json={"scenario": "port_scan"})
     assert r2.status_code == 429
     assert "quota exceeded" in r2.json()["detail"].lower()
-
-    # Clean up Quinn's run
-    client.post(f"/api/v1/red/runs/{r1.json()['run_id']}/stop", headers=pt_headers)
 
 
 # ============================================================================

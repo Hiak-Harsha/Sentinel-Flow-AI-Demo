@@ -551,7 +551,7 @@ export default function ParticipantPage() {
                       </div>
                       <div className="w-full bg-[#16181c] h-2 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-[#ffb454] to-[#fe9a00] transition-all duration-200"
+                          className="h-full bg-[#d9a441] transition-all duration-200"
                           style={{ width: `${activeRun.progress_percent || 10}%` }}
                         />
                       </div>

@@ -171,6 +171,14 @@ class RunManager:
             "consent_active": len(self.consent_gate._audit_log) > 0,
         }
 
+    def shutdown(self) -> None:
+        """Halt all active scenarios during server shutdown without persisting emergency trip."""
+        for event in list(self._stop_events.values()):
+            event.set()
+        for task in list(self._active_tasks.values()):
+            if not task.done():
+                task.cancel()
+
     def emergency_stop(self) -> dict[str, Any]:
         """Trips the emergency circuit breaker and halts all active running scenarios immediately."""
         self.emergency_stop_tripped = True
@@ -523,6 +531,9 @@ class RunManager:
                 self._runs[run_id].status = "STOPPED"
                 self._runs[run_id].completed_at_epoch = time.time()
                 self._persist_runs()
+            task = self._active_tasks.get(run_id)
+            if task and not task.done():
+                task.cancel()
             return True
         return False
 

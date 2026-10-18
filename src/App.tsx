@@ -11,7 +11,7 @@ import { RequireRole } from "@/auth/RequireRole";
 
 // Lazy load route screens for route-level code splitting (budget <= 250KB gzipped)
 const Landing = lazy(() => import("@/features/landing/LandingPage"));
-const DesignSystemPreview = lazy(() => import("@/pages/DesignSystemPreview"));
+const DesignSystemPreview = lazy(() => import("@/features/design/DesignSystemPreview"));
 
 const OverviewPage = lazy(() => import("@/features/overview/OverviewPage"));
 const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage"));
@@ -21,17 +21,6 @@ const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
 const IdentityDrilldownPage = lazy(() => import("@/features/identities/IdentityDrilldownPage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const ParticipantPage = lazy(() => import("@/features/participant/ParticipantPage"));
-
-// Auxiliary routes for backwards compatibility
-const TopologyRoute = lazy(() =>
-  import("@/routes/pageWrappers").then((m) => ({ default: m.TopologyRoute }))
-);
-const HistoryRoute = lazy(() =>
-  import("@/routes/pageWrappers").then((m) => ({ default: m.HistoryRoute }))
-);
-const LiveMonitorRoute = lazy(() =>
-  import("@/routes/pageWrappers").then((m) => ({ default: m.LiveMonitorRoute }))
-);
 
 const RouteLoadingFallback = () => (
   <div className="p-6 md:p-8 space-y-5 max-w-5xl mx-auto">
@@ -129,9 +118,9 @@ export default function App() {
                 <Route path="/devices/:id" element={<IdentityDrilldownPage />} />
                 <Route path="/identities" element={<Navigate to="/devices" replace />} />
                 <Route path="/identities/:id" element={<IdentityDrilldownPage />} />
-                <Route path="/topology" element={<TopologyRoute />} />
-                <Route path="/live" element={<LiveMonitorRoute />} />
-                <Route path="/history" element={<HistoryRoute />} />
+                <Route path="/topology" element={<Navigate to="/devices" replace />} />
+                <Route path="/live" element={<Navigate to="/overview" replace />} />
+                <Route path="/history" element={<Navigate to="/analytics" replace />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/targets" element={<Navigate to="/settings" replace />} />
                 <Route path="/design" element={<DesignSystemPreview />} />

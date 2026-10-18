@@ -70,7 +70,7 @@ export function DriftAndShadowView({
       <Card>
         <CardHeader className="pb-3 border-b border-[var(--border-subtle)] flex flex-row items-center justify-between">
           <div className="flex items-center gap-2">
-            <GitCompare className="w-4 h-4 text-purple-400" />
+            <GitCompare className="w-4 h-4 text-[var(--accent-solid)]" />
             <CardTitle className="text-sm font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Shadow-Mode Dual Scoring
             </CardTitle>
@@ -83,7 +83,7 @@ export function DriftAndShadowView({
         <CardContent className="pt-3 space-y-3 font-mono text-xs">
           <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle)]">
             <span className="text-[var(--text-muted)]">Candidate Model</span>
-            <span className="text-purple-400 font-semibold">{status.candidate_name}</span>
+            <span className="text-[var(--accent-solid)] font-semibold">{status.candidate_name}</span>
           </div>
 
           <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle)]">
@@ -100,7 +100,7 @@ export function DriftAndShadowView({
 
           <div className="flex justify-between py-1.5">
             <span className="text-[var(--text-muted)]">Production Impact</span>
-            <span className="text-cyan-400 font-sans text-xs">Isolated (Audit Only)</span>
+            <span className="text-emerald-400 font-sans text-xs">Isolated (Audit Only)</span>
           </div>
         </CardContent>
       </Card>

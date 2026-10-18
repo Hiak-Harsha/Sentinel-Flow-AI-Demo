@@ -62,10 +62,10 @@ export function ConsentGateBanner({
             type="checkbox"
             checked={confirmed}
             onChange={(e) => setConfirmed(e.target.checked)}
-            className="rounded border-amber-500/40 text-cyan-500 focus:ring-cyan-500 cursor-pointer"
+            className="rounded border-amber-500/40 text-[#d9a441] focus:ring-[#d9a441] cursor-pointer"
           />
           <span className="text-[var(--text-secondary)]">
-            I confirm ownership and authorization for <code className="font-mono text-cyan-300">{targetOrigin}</code>
+            I confirm ownership and authorization for <code className="font-mono text-[#d9a441]">{targetOrigin}</code>
           </span>
         </label>
 

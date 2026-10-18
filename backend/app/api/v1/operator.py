@@ -222,6 +222,37 @@ async def suspend_participant_route(
     return {"status": "suspended", "participant": participant}
 
 
+@router.post("/participants/{participant_id}/resume", summary="Resume a suspended participant's access")
+async def resume_participant_route(
+    participant_id: str,
+    request: Request,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
+    sessions = getattr(request.app.state, "sessions", None)
+    if not sessions:
+        raise HTTPException(status_code=503, detail="Session service unavailable.")
+
+    try:
+        participant = sessions.resume_participant(participant_id, operator_id=actor.alias or actor.identity_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    ws_mgr = getattr(request.app.state, "ws_manager", None)
+    if ws_mgr:
+        ws_mgr.broadcast(
+            event_type="participant.resumed",
+            channel=f"participant:{participant_id}",
+            data={"participant_id": participant_id, "reason": "Resumed by operator"},
+        )
+        ws_mgr.broadcast(
+            event_type="participant.resumed",
+            channel="operator",
+            data=participant,
+        )
+
+    return {"status": "active", "participant": participant}
+
+
 @router.get("/runs", summary="Read-only view of recorded attack runs")
 async def list_operator_runs(
     request: Request,
@@ -230,8 +261,23 @@ async def list_operator_runs(
     run_manager = getattr(request.app.state, "run_manager", None)
     if not run_manager:
         return {"runs": []}
-    runs = [run_manager.get_run_status(r_id) for r_id in run_manager.list_runs()]
-    return {"runs": [r for r in runs if r is not None]}
+    return {"runs": run_manager.list_runs()}
+
+
+@router.post("/runs/{run_id}/stop", summary="Operator intervention: halt active attack run")
+async def stop_operator_run(
+    run_id: str,
+    request: Request,
+    actor: Actor = Depends(require_role("operator", "admin")),
+) -> dict[str, Any]:
+    run_manager = getattr(request.app.state, "run_manager", None)
+    if not run_manager:
+        raise HTTPException(status_code=503, detail="Run manager unavailable.")
+    run = run_manager.get_run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Attack run '{run_id}' not found.")
+    res = await run_manager.stop_run(run_id)
+    return {"status": "stopped", "run_id": run_id, "result": res}
 
 
 # ============================================================================

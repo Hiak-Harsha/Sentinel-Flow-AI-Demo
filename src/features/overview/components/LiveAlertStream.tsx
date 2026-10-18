@@ -5,6 +5,7 @@ import { SeverityBadge, IncidentSeverity } from "@/design/components/SeverityBad
 import { ProvenanceBadge, ProvenanceType } from "@/design/components/ProvenanceBadge";
 import { Badge } from "@/design/components/Badge";
 import { ShieldAlert, ArrowRight, ExternalLink } from "lucide-react";
+import { ParticipantChip } from "@/design/components/ParticipantChip";
 
 export interface AlertStreamItem {
   id: string;
@@ -14,6 +15,7 @@ export interface AlertStreamItem {
   severity: "LOW" | "ELEVATED" | "HIGH" | "CRITICAL";
   provenance?: ProvenanceType;
   identity_id?: string;
+  participant?: { id?: string; alias?: string; device_id?: string; status?: string };
   target_service?: string;
   threat_score?: number;
   mitre_techniques?: string[];
@@ -86,7 +88,9 @@ export function LiveAlertStream({
                   </div>
 
                   <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono flex-wrap">
-                    <span>Target: {alert.identity_id || alert.target_service || "lab_target"}</span>
+                    <span className="flex items-center gap-1">
+                      Target: <ParticipantChip identityId={alert.identity_id} participant={alert.participant} />
+                    </span>
                     {alert.threat_score !== undefined && (
                       <span>• Score: {alert.threat_score.toFixed(2)}</span>
                     )}

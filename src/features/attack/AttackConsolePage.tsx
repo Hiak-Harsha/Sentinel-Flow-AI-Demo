@@ -23,6 +23,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { useRealtimeEvent } from "@/realtime/useRealtime";
+import { ParticipantChip } from "@/design/components/ParticipantChip";
 
 export default function AttackConsolePage() {
   const queryClient = useQueryClient();
@@ -225,7 +226,16 @@ export default function AttackConsolePage() {
                   {activeRuns.map((r: any) => (
                     <tr key={r.run_id} className="hover:bg-[#111417]">
                       <td className="py-2.5 px-3 text-[#ffb454] font-semibold">{r.run_id}</td>
-                      <td className="py-2.5 px-3 text-[#f0f2f5]">{r.participant_identity_id || "participant"}</td>
+                      <td className="py-2.5 px-3">
+                        <ParticipantChip
+                          identityId={r.participant_identity_id}
+                          participant={{
+                            id: r.participant_identity_id,
+                            alias: r.participant_alias,
+                            device_id: r.participant_device_id,
+                          }}
+                        />
+                      </td>
                       <td className="py-2.5 px-3 text-[#f0f2f5]">{r.scenario}</td>
                       <td className="py-2.5 px-3 text-[#9aa0a6]">{r.target_origin}</td>
                       <td className="py-2.5 px-3">

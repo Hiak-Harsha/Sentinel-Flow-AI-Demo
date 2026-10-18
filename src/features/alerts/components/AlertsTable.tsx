@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { SeverityBadge, IncidentSeverity } from "@/design/components/SeverityBadge";
 import { ProvenanceBadge, ProvenanceType } from "@/design/components/ProvenanceBadge";
 import { ExternalLink, CheckSquare, Square } from "lucide-react";
+import { ParticipantChip } from "@/design/components/ParticipantChip";
 
 export interface AlertRecord {
   id: string;
@@ -13,6 +14,7 @@ export interface AlertRecord {
   status: "OPEN" | "INVESTIGATING" | "RESOLVED" | "FALSE_POSITIVE";
   provenance?: ProvenanceType;
   identity_id?: string;
+  participant?: { id?: string; alias?: string; device_id?: string; status?: string };
   target_service?: string;
   threat_score?: number;
   mitre_techniques?: string[];
@@ -138,8 +140,11 @@ export function AlertsTable({
                   </td>
 
                   {/* Target Identity */}
-                  <td className="py-2.5 px-3 font-mono text-[#f0f2f5]">
-                    {alert.identity_id || "lab_target_node"}
+                  <td className="py-2.5 px-3">
+                    <ParticipantChip
+                      identityId={alert.identity_id}
+                      participant={alert.participant}
+                    />
                   </td>
 
                   {/* Severity Badge */}

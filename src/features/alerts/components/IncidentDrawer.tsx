@@ -23,6 +23,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AlertRecord } from "./AlertsTable";
+import { ParticipantChip } from "@/design/components/ParticipantChip";
 
 export interface IncidentDrawerProps {
   alert: AlertRecord | null;
@@ -118,7 +119,13 @@ export function IncidentDrawer({
           </span>
         </div>
       }
-      description={`ID: ${alertId} • Target: ${alert.identity_id || "lab_target"}`}
+      description={
+        <span className="inline-flex items-center gap-2 mt-1">
+          <span className="font-mono text-xs text-[var(--text-muted)]">ID: {alertId}</span>
+          <span className="text-[var(--text-muted)]">•</span>
+          <ParticipantChip identityId={alert.identity_id} participant={alert.participant} />
+        </span>
+      }
       size="lg"
       footer={
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">

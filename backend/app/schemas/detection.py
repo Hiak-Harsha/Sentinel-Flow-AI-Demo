@@ -9,6 +9,11 @@ from pydantic import BaseModel, Field
 class AlertDispositionRequest(BaseModel):
     disposition: str = Field(description="Alert status: OPEN, ACKNOWLEDGED, INVESTIGATING, RESOLVED, FALSE_POSITIVE")
     notes: str = Field(default="", description="Analyst investigation notes")
+    analyst_notes: str | None = None
+
+    @property
+    def effective_notes(self) -> str:
+        return self.analyst_notes if self.analyst_notes is not None else self.notes
 
 
 class ParticipantSummary(BaseModel):

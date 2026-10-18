@@ -15,10 +15,12 @@ import {
   Cpu,
   Palette,
 } from "lucide-react";
+import { LiveIncidentsRail } from "@/features/incidents";
 
 export const AppLayout: React.FC = () => {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [incidentsRailOpen, setIncidentsRailOpen] = useState(false);
   const [timeRange, setTimeRange] = useState("Live");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof localStorage !== "undefined") {
@@ -132,6 +134,8 @@ export const AppLayout: React.FC = () => {
             onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             timeRange={timeRange}
             onTimeRangeChange={setTimeRange}
+            onToggleIncidentsRail={() => setIncidentsRailOpen((prev) => !prev)}
+            isIncidentsRailOpen={incidentsRailOpen}
           />
 
           {/* Content Area with Max Width Container */}
@@ -139,6 +143,12 @@ export const AppLayout: React.FC = () => {
             <Outlet />
           </main>
         </div>
+
+        {/* Live Incidents Right Rail */}
+        <LiveIncidentsRail
+          open={incidentsRailOpen}
+          onClose={() => setIncidentsRailOpen(false)}
+        />
       </div>
 
       {/* Responsive Bottom Navigation Bar (<768px screens) */}

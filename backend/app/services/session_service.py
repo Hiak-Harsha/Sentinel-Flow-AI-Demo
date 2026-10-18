@@ -548,6 +548,19 @@ class SessionService:
         p = self.get_participant(identifier) or self.get_participant_by_token_or_id(identifier)
         return bool(p and p.get("status") == "SUSPENDED")
 
+    def resume_participant(self, identifier: str, operator_id: str = "Operator") -> dict[str, Any]:
+        """Resume a suspended participant's intrusion tools."""
+        p = self.get_participant(identifier) or self.get_participant_by_token_or_id(identifier)
+        if not p:
+            raise ValueError(f"Participant '{identifier}' not found in active session.")
+
+        p["status"] = "ACTIVE"
+        p["activity"] = f"Resumed by {operator_id}"
+        p.pop("suspended_at", None)
+        p.pop("suspended_by", None)
+        logger.info("Participant %s (%s) was RESUMED by %s", p["alias"], p["device_id"], operator_id)
+        return p
+
 
 _session_service: SessionService | None = None
 

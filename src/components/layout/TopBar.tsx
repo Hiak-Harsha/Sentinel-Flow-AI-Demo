@@ -9,6 +9,7 @@ import {
   Layers,
   ChevronRight,
   ExternalLink,
+  Radio,
 } from "lucide-react";
 import { SeverityBadge } from "@/design/components/SeverityBadge";
 import { ConnectionIndicator } from "@/design/components/ConnectionIndicator";
@@ -22,12 +23,15 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/realtime/queryClient";
 import { api } from "@/lib/api";
 import { showToast } from "@/design/components/Toast";
+import { useLiveIncidents } from "@/features/incidents";
 
 export interface TopBarProps {
   onToggleSidebar?: () => void;
   onOpenCommandPalette: () => void;
   timeRange: string;
   onTimeRangeChange: (range: string) => void;
+  onToggleIncidentsRail?: () => void;
+  isIncidentsRailOpen?: boolean;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -35,8 +39,11 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenCommandPalette,
   timeRange,
   onTimeRangeChange,
+  onToggleIncidentsRail,
+  isIncidentsRailOpen = false,
 }) => {
   const { status, lastSeq, latencyMs } = useRealtimeConnection();
+  const { activeCount } = useLiveIncidents();
 
   // Query telemetry for threat level
   const { data: telemetry } = useQuery({
@@ -52,6 +59,15 @@ export const TopBar: React.FC<TopBarProps> = ({
     queryKey: queryKeys.session,
     queryFn: () => api.getSession().catch(() => null),
   });
+
+  // Query alerts for unacknowledged count
+  const { data: alerts = [] } = useQuery<any[]>({
+    queryKey: queryKeys.alerts,
+    queryFn: () => api.getActiveAlerts().catch(() => []),
+  });
+  const unackCount = alerts.filter(
+    (a) => !a.disposition || a.disposition === "NEW" || a.disposition === "OPEN" || a.status === "OPEN"
+  ).length;
 
   const authRole = useAuthStore((s) => s.role);
   const authAlias = useAuthStore((s) => s.alias);
@@ -179,6 +195,29 @@ export const TopBar: React.FC<TopBarProps> = ({
             </Link>
           </div>
         )}
+
+        {/* Live Incidents Rail Toggle Counter */}
+        <button
+          type="button"
+          onClick={onToggleIncidentsRail}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium transition-colors cursor-pointer shrink-0 ${
+            activeCount > 0
+              ? "bg-[#2b1218] border-[#e5534b]/40 text-[#e5534b] hover:bg-[#3d1620]"
+              : isIncidentsRailOpen
+              ? "bg-[#1a1e22] border-[#d9a441]/50 text-[#d9a441]"
+              : "bg-[#14171a] border-[rgba(255,255,255,0.08)] text-[#9aa0a6] hover:text-[#f0f2f5] hover:border-[rgba(255,255,255,0.18)]"
+          }`}
+          title="Toggle Live Incidents Rail"
+          aria-label="Toggle Live Incidents Rail"
+        >
+          <Radio className={`w-3.5 h-3.5 ${activeCount > 0 ? "text-[#e5534b] animate-pulse" : "text-[#d9a441]"}`} />
+          <span className="font-bold">{activeCount} ACTIVE</span>
+          {unackCount > 0 && (
+            <span className="text-[10px] bg-[#1a1e22] text-[#9aa0a6] px-1 rounded border border-[rgba(255,255,255,0.08)]">
+              {unackCount} unack
+            </span>
+          )}
+        </button>
 
         {/* Global Threat Level */}
         <SeverityBadge severity={threatLevel} size="sm" hideLabelOnMobile className="shrink-0" />

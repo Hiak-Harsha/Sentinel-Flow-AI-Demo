@@ -25,6 +25,7 @@ import { SeverityBadge } from "@/design/components/SeverityBadge";
 import { ProvenanceBadge, ProvenanceType } from "@/design/components/ProvenanceBadge";
 import { TimeSeriesChart } from "@/design/components/TimeSeriesChart";
 import { useRealtimeEvent } from "@/realtime/useRealtime";
+import { ParticipantChip } from "@/design/components/ParticipantChip";
 
 export default function OverviewPage() {
   const [provenanceFilter, setProvenanceFilter] = useState<ProvenanceType | "all">("all");
@@ -273,8 +274,9 @@ export default function OverviewPage() {
                         {alert.rule || alert.title || "T1110 Brute Force"}
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#9aa0a6] truncate">
-                      Target: <span className="text-[#f0f2f5]">{alert.identity_id || "usr_alice"}</span>
+                    <div className="text-[11px] font-mono text-[#9aa0a6] truncate flex items-center gap-1.5">
+                      <span>Target:</span>
+                      <ParticipantChip identityId={alert.identity_id} participant={alert.participant} />
                     </div>
                   </div>
                   <div className="text-right shrink-0">

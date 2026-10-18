@@ -100,7 +100,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ join_code: joinCode, alias: alias.trim() }),
     }),
-  getParticipants: () => request<any[]>("/api/sessions/participants"),
+  getParticipants: () =>
+    request<any>("/api/sessions/participants").then((res: any) =>
+      Array.isArray(res) ? res : res?.participants || []
+    ),
   setControlledTarget: (deviceId: string | null) =>
     request<any>("/api/sessions/controlled-target", {
       method: "POST",
@@ -163,9 +166,9 @@ export const api = {
   getAlertHistory: (limit: number = 50) => request<any[]>(`/api/detection/alerts/history?limit=${limit}`),
   resolveAlert: (alertId: string) => request<any>(`/api/detection/alerts/${alertId}/resolve`, { method: "POST" }),
   updateAlertDisposition: (alertId: string, disposition: string, analystNotes: string = "") =>
-    request<any>(`/api/detection/alerts/${alertId}/disposition`, {
+    request<any>(`/api/v1/detection/alerts/${encodeURIComponent(alertId)}/disposition`, {
       method: "POST",
-      body: JSON.stringify({ disposition, analyst_notes: analystNotes }),
+      body: JSON.stringify({ disposition, notes: analystNotes, analyst_notes: analystNotes }),
     }),
   verifyEvidenceChain: () => request<any>("/api/detection/evidence/verify"),
   getDeviceAssessment: (deviceId: string) => request<any>(`/api/detection/device/${deviceId}`),
@@ -207,7 +210,10 @@ export const api = {
         body: JSON.stringify(body),
       });
     },
-    stopRun: (runId: string) => request<any>(`/api/orchestrator/run/${runId}/stop`, { method: "POST" }),
+    stopRun: (runId: string) =>
+      request<any>(`/api/v1/operator/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" })
+        .catch(() => request<any>(`/api/v1/red/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" }))
+        .catch(() => request<any>(`/api/orchestrator/run/${encodeURIComponent(runId)}/stop`, { method: "POST" })),
     emergencyStop: () => request<any>("/api/v1/operator/circuit-breaker/trip", { method: "POST" }),
     resetEmergencyStop: () => request<any>("/api/v1/operator/circuit-breaker/reset", { method: "POST" }),
     getRunStatus: (runId: string) => request<any>(`/api/orchestrator/run/${runId}`),
@@ -259,8 +265,15 @@ export const api = {
     resetCircuitBreaker: () =>
       request<any>("/api/v1/operator/circuit-breaker/reset", { method: "POST" }),
     suspendParticipant: (participantId: string) =>
-      request<any>(`/api/v1/operator/participants/${participantId}/suspend`, { method: "POST" }),
-    listRuns: () => request<any[]>("/api/v1/operator/runs"),
+      request<any>(`/api/v1/operator/participants/${encodeURIComponent(participantId)}/suspend`, { method: "POST" }),
+    resumeParticipant: (participantId: string) =>
+      request<any>(`/api/v1/operator/participants/${encodeURIComponent(participantId)}/resume`, { method: "POST" }),
+    stopRun: (runId: string) =>
+      request<any>(`/api/v1/operator/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" }),
+    listRuns: () =>
+      request<any>("/api/v1/operator/runs").then((res: any) =>
+        Array.isArray(res) ? res : res?.runs || []
+      ),
   },
 
   // Participant Red Team Runs (Phase 2 & 3)

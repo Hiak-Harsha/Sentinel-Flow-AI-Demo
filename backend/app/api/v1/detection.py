@@ -34,6 +34,7 @@ async def list_alerts(
 
 
 @router.patch("/alerts/{alert_id}/disposition", summary="Update alert disposition and analyst investigation notes")
+@router.post("/alerts/{alert_id}/disposition", summary="Update alert disposition and analyst investigation notes")
 async def update_alert_disposition(
     request: Request,
     alert_id: str,
@@ -42,11 +43,12 @@ async def update_alert_disposition(
 ) -> dict[str, Any]:
     event_store = request.app.state.event_store
     ws_mgr = getattr(request.app.state, "ws_manager", None)
+    notes = body.effective_notes
 
     updated = event_store.update_alert_disposition(
         alert_id=alert_id,
         disposition=body.disposition.upper(),
-        notes=body.notes,
+        notes=notes,
     )
     if not updated:
         raise HTTPException(status_code=404, detail=f"Alert '{alert_id}' not found.")
@@ -59,7 +61,7 @@ async def update_alert_disposition(
         metadata={
             "alert_id": alert_id,
             "disposition": body.disposition.upper(),
-            "analyst_notes": body.notes,
+            "analyst_notes": notes,
         },
     )
 
@@ -70,7 +72,7 @@ async def update_alert_disposition(
             data={
                 "alert_id": alert_id,
                 "disposition": body.disposition.upper(),
-                "notes": body.notes,
+                "notes": notes,
                 "ledger_event": ev_record,
             },
         )
@@ -79,7 +81,7 @@ async def update_alert_disposition(
         "status": "ok",
         "alert_id": alert_id,
         "disposition": body.disposition.upper(),
-        "notes": body.notes,
+        "notes": notes,
     }
 
 

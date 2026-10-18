@@ -529,5 +529,9 @@ class RunManager:
     def get_run(self, run_id: str) -> AttackRun | None:
         return self._runs.get(run_id)
 
+    def get_run_status(self, run_id: str) -> dict[str, Any] | None:
+        run = self.get_run(run_id)
+        return run.to_dict() if run else None
+
     def list_runs(self) -> list[dict[str, Any]]:
         return [r.to_dict() for r in self._runs.values()]

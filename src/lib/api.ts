@@ -178,7 +178,13 @@ export const api = {
   getAcademicModelStatus: () => request<any>("/api/academic-model/status"),
   getAcademicModelBenchmark: () => request<any>("/api/academic-model/benchmark"),
   getHistory: () => request<any[]>("/api/history"),
-  getTelemetryTimeseries: () => request<any[]>("/api/telemetry/timeseries"),
+  getTelemetryTimeseries: (limit?: number) =>
+    request<{ timeseries: any[]; source: string }>(limit ? `/api/v1/telemetry/timeseries?limit=${limit}` : "/api/v1/telemetry/timeseries"),
+  getAlertExplanation: (alertId: string) =>
+    request<any>(`/api/v1/alerts/${encodeURIComponent(alertId)}/explanation`),
+  getIdentitySeries: (identityId: string, limit: number = 60) =>
+    request<any>(`/api/v1/identities/${encodeURIComponent(identityId)}/series?limit=${limit}`),
+  getAnalyticsSummary: () => request<any>("/api/v1/analytics/summary"),
   getActivityStream: (limit: number = 50) => request<any[]>(`/api/activity/stream?limit=${limit}`),
 
   // Client Activity Telemetry Ingestion

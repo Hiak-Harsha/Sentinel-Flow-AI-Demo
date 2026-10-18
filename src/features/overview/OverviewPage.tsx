@@ -3,29 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/realtime/queryClient";
 import { api } from "@/lib/api";
 import { showToast } from "@/design/components/Toast";
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Activity,
-  Cpu,
-  Layers,
-  ArrowRight,
-  TrendingUp,
-  Server,
-  Zap,
-  RotateCcw,
-} from "lucide-react";
+import { ShieldCheck, Activity, ArrowRight } from "lucide-react";
 import { HeroCard, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/design/components/Card";
 import { Button } from "@/design/components/Button";
 import { Tag } from "@/design/components/Tag";
 import { StatusDot } from "@/design/components/StatusDot";
-import { KpiCard } from "@/design/components/KpiCard";
-import { StepCard } from "@/design/components/StepCard";
-import { SeverityBadge } from "@/design/components/SeverityBadge";
 import { ProvenanceBadge, ProvenanceType } from "@/design/components/ProvenanceBadge";
 import { TimeSeriesChart } from "@/design/components/TimeSeriesChart";
 import { useRealtimeEvent } from "@/realtime/useRealtime";
-import { ParticipantChip } from "@/design/components/ParticipantChip";
+import { OverviewKpiRow } from "./components/OverviewKpiRow";
+import { ExerciseWorkflowSteps } from "./components/ExerciseWorkflowSteps";
+import { OverviewIncidentFeed } from "./components/OverviewIncidentFeed";
 
 export default function OverviewPage() {
   const [provenanceFilter, setProvenanceFilter] = useState<ProvenanceType | "all">("all");
@@ -65,25 +53,15 @@ export default function OverviewPage() {
   const criticalCount = activeAlertsList.filter((a: any) => (a.severity || "").toUpperCase() === "CRITICAL").length;
   const elevatedCount = activeAlertsList.filter((a: any) => ["HIGH", "ELEVATED"].includes((a.severity || "").toUpperCase())).length;
 
-  const requestsPerSec = telemetry.requests_per_sec ?? overview?.requests_per_sec ?? 142.5;
+  const requestsPerSec = telemetry.requests_per_sec ?? overview?.requests_per_sec ?? 0;
 
   // Chart data
   const chartPoints = useMemo(() => {
     const raw = timeseriesData?.timeseries || [];
-    if (raw.length === 0) {
-      return [
-        { time: "12:00", requests: 120, baseline: 110 },
-        { time: "12:05", requests: 145, baseline: 115 },
-        { time: "12:10", requests: 380, baseline: 120 },
-        { time: "12:15", requests: 890, baseline: 125 },
-        { time: "12:20", requests: 420, baseline: 125 },
-        { time: "12:25", requests: 180, baseline: 120 },
-      ];
-    }
     return raw.map((p: any) => ({
       time: p.time || (p.timestamp ? new Date(p.timestamp).toLocaleTimeString([], { hour12: false }) : "--"),
       requests: p.requests ?? p.requests_per_sec ?? 0,
-      baseline: p.baseline ?? 120,
+      baseline: p.baseline ?? 0.8,
     }));
   }, [timeseriesData]);
 
@@ -156,62 +134,17 @@ export default function OverviewPage() {
       </HeroCard>
 
       {/* 2. KPI Cards Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          label="INGESTION THROUGHPUT"
-          value={typeof requestsPerSec === "number" ? requestsPerSec.toFixed(0) : "142"}
-          subtext="requests / second"
-          trend={{ value: "+14.8%", positive: true }}
-          icon={<Activity className="w-4 h-4 text-[#fe9a00]" />}
-        />
-        <KpiCard
-          label="ACTIVE INCIDENTS"
-          value={String(activeAlertsList.length)}
-          subtext={`${criticalCount} Critical · ${elevatedCount} Elevated`}
-          trend={{ value: activeAlertsList.length > 0 ? "+2 today" : "0 active", positive: false }}
-          icon={<ShieldAlert className="w-4 h-4 text-[#f4526b]" />}
-        />
-        <KpiCard
-          label="PIPELINE LATENCY (P95)"
-          value="9.01 ms"
-          subtext="SLA threshold < 500 ms"
-          trend={{ value: "-4.2%", positive: true }}
-          icon={<Cpu className="w-4 h-4 text-[#3ddc97]" />}
-        />
-        <KpiCard
-          label="CALIBRATED BRIER SCORE"
-          value="0.041"
-          subtext="Platt calibrated (OOF)"
-          trend={{ value: "Target < 0.05", positive: true }}
-          icon={<TrendingUp className="w-4 h-4 text-[#ffb454]" />}
-        />
-      </div>
+      <OverviewKpiRow
+        requestsPerSec={typeof requestsPerSec === "number" ? requestsPerSec : 0}
+        activeAlertsCount={activeAlertsList.length}
+        criticalCount={criticalCount}
+        elevatedCount={elevatedCount}
+        pipelineLatencyMs={telemetry?.p95_latency_ms}
+        brierScore={overview?.brier_score}
+      />
 
       {/* 3. Guided 3-Step Workflow Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StepCard
-          stepNumber="01"
-          title="Baseline Profiling"
-          description="Streaming EWMA extracts per-identity mean and variance across 35 features."
-          status="completed"
-        />
-        <StepCard
-          stepNumber="02"
-          title="Red Team Attack Execution"
-          description="Connected participants execute bounded scenarios against the authorized target."
-          status={currentPhase === "EXERCISE_OPEN" ? "active" : "pending"}
-          actionLabel="Inspect Activity"
-          onAction={() => showToast.info("Navigation", "Viewing red team activity matrix...")}
-        />
-        <StepCard
-          stepNumber="03"
-          title="Defensive Triage & Response"
-          description="Operator reviews calibrated alerts, verifies hash chains, and applies mitigations."
-          status="active"
-          actionLabel="Open Workbench"
-          onAction={() => window.location.assign("/alerts")}
-        />
-      </div>
+      <ExerciseWorkflowSteps currentPhase={currentPhase} />
 
       {/* 4. Real-time Telemetry Area Chart & Quick Threat Table */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -230,65 +163,26 @@ export default function OverviewPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <TimeSeriesChart
-              data={chartPoints}
-              series={[
-                { key: "requests", name: "Observed Traffic (req/s)", color: "#fe9a00", fillOpacity: 0.25 },
-                { key: "baseline", name: "Adaptive Baseline Band", color: "#5aa9ff", fillOpacity: 0.1 },
-              ]}
-              height={260}
-              yUnit="req/s"
-            />
+            {chartPoints.length > 0 ? (
+              <TimeSeriesChart
+                data={chartPoints}
+                series={[
+                  { key: "requests", name: "Observed Traffic (req/s)", color: "#fe9a00", fillOpacity: 0.25 },
+                  { key: "baseline", name: "Adaptive Baseline Band", color: "#5aa9ff", fillOpacity: 0.1 },
+                ]}
+                height={260}
+                yUnit="req/s"
+              />
+            ) : (
+              <div className="h-[260px] flex items-center justify-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-lg">
+                No data yet (Awaiting incoming telemetry feed)
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Right Column: Live Incident Feed (2 cols) */}
-        <Card className="lg:col-span-2 flex flex-col justify-between">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#f4526b]" />
-                <span>Active Threat Stream</span>
-              </CardTitle>
-              <Tag variant="amber" size="sm">{activeAlertsList.length} ACTIVE</Tag>
-            </div>
-            <CardDescription className="text-xs">
-              Latest MITRE ATT&CK detections requiring triage
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto space-y-2.5 pt-2 max-h-80">
-            {activeAlertsList.length === 0 ? (
-              <div className="text-center py-12 text-xs text-[#5f6368] font-mono">
-                No active security incidents detected.
-              </div>
-            ) : (
-              activeAlertsList.slice(0, 5).map((alert: any) => (
-                <div
-                  key={alert.id || alert.incident_id}
-                  className="p-3 rounded-lg bg-[#090c10] border border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.14)] transition-all flex items-center justify-between gap-3"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <SeverityBadge severity={alert.severity || "LOW"} size="sm" />
-                      <span className="font-mono text-xs font-semibold text-[#f0f2f5] truncate">
-                        {alert.rule || alert.title || "T1110 Brute Force"}
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-mono text-[#9aa0a6] truncate flex items-center gap-1.5">
-                      <span>Target:</span>
-                      <ParticipantChip identityId={alert.identity_id} participant={alert.participant} />
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="text-xs font-mono font-bold text-[#ffb454]">
-                      {alert.score ? `${(alert.score * 100).toFixed(0)}%` : "94%"}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+        <OverviewIncidentFeed alerts={activeAlertsList} />
       </div>
     </div>
   );

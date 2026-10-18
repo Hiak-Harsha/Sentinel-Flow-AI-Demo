@@ -70,22 +70,41 @@ export function SecuritySummaryTable({ alerts = [], className = "" }: SecuritySu
           <div className="text-xs font-semibold text-[var(--text-secondary)] font-sans">
             Top Detected Adversarial Behaviors
           </div>
-          {[
-            { technique: "T1110 Password Spray & Brute Force", count: 8, pct: 45 },
-            { technique: "T1110.004 Credential Stuffing", count: 5, pct: 28 },
-            { technique: "T1498 Low & Slow HTTP DoS", count: 3, pct: 17 },
-            { technique: "T1048 Exfiltration over Web Service", count: 2, pct: 10 },
-          ].map((item) => (
-            <div key={item.technique} className="space-y-1">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-[var(--text-secondary)] font-sans">{item.technique}</span>
-                <span className="text-[var(--text-primary)] font-bold">{item.count} events ({item.pct}%)</span>
+          {(() => {
+            const counts: Record<string, number> = {};
+            alerts.forEach((a) => {
+              const tech = a.rule_id || a.primary_technique || a.name || "ANOMALY";
+              counts[tech] = (counts[tech] || 0) + 1;
+            });
+            const list = Object.entries(counts)
+              .map(([technique, count]) => ({
+                technique,
+                count,
+                pct: alerts.length > 0 ? Math.round((count / alerts.length) * 100) : 0,
+              }))
+              .sort((a, b) => b.count - a.count)
+              .slice(0, 5);
+
+            if (list.length === 0) {
+              return (
+                <div className="py-4 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-lg font-sans">
+                  No data yet (No security incidents recorded)
+                </div>
+              );
+            }
+
+            return list.map((item) => (
+              <div key={item.technique} className="space-y-1">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-[var(--text-secondary)] font-sans">{item.technique}</span>
+                  <span className="text-[var(--text-primary)] font-bold">{item.count} events ({item.pct}%)</span>
+                </div>
+                <div className="w-full bg-[var(--surface-3)] h-1.5 rounded-full overflow-hidden">
+                  <div className="bg-[var(--accent)] h-full rounded-full" style={{ width: `${item.pct}%` }} />
+                </div>
               </div>
-              <div className="w-full bg-[var(--surface-3)] h-1.5 rounded-full overflow-hidden">
-                <div className="bg-[var(--accent)] h-full rounded-full" style={{ width: `${item.pct}%` }} />
-              </div>
-            </div>
-          ))}
+            ));
+          })()}
         </div>
       </CardContent>
     </Card>

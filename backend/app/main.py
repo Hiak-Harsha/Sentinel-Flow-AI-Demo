@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -878,8 +878,9 @@ async def get_telemetry_stats() -> dict[str, Any]:
 
 
 @app.get("/api/telemetry/timeseries")
-async def get_telemetry_timeseries() -> dict[str, Any]:
-    return {"timeseries": app.state.feature_store.get_history(limit=50)}
+async def get_telemetry_timeseries(request: Request, limit: int = Query(default=50, ge=1, le=200)) -> dict[str, Any]:
+    from .api.v1.overview import build_telemetry_timeseries_response
+    return await build_telemetry_timeseries_response(request, limit=limit)
 
 
 # Academic Supervised Model (UNSW-NB15) - Explicitly Academic Benchmark Only

@@ -1,20 +1,14 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { Card, CardHeader, CardTitle, CardContent } from "@/design/components/Card";
 import { Badge } from "@/design/components/Badge";
 import { SeverityBadge, IncidentSeverity } from "@/design/components/SeverityBadge";
 import { TimeSeriesChart } from "@/design/components/TimeSeriesChart";
 import { Button } from "@/design/components/Button";
-import {
-  ShieldAlert,
-  ShieldCheck,
-  Fingerprint,
-  Activity,
-  Layers,
-  Target,
-  ExternalLink,
-  Laptop,
-} from "lucide-react";
+import { Target, ExternalLink, Laptop, Fingerprint } from "lucide-react";
+import { IdentityAssessmentCard } from "./IdentityAssessmentCard";
 
 export interface IdentityDetailProps {
   identityId: string;
@@ -34,7 +28,6 @@ export interface IdentityDetailProps {
     supervised_prob?: number;
     unsupervised_score?: number;
     conformal_status?: string;
-    explanation?: Array<{ feature: string; impact: string; description: string }>;
   };
   linkedAlerts?: Array<{
     alert_id?: string;
@@ -52,25 +45,32 @@ export function IdentityDetailView({
   alias,
   isControlledTarget = false,
   onToggleControlledTarget,
-  features = {},
   baselineStats = {},
   assessment = {},
   linkedAlerts = [],
   className = "",
 }: IdentityDetailProps) {
-  const maturity = baselineStats.baseline_maturity ?? 0.85;
-  const maturityPct = Math.round(maturity * 100);
-  const meanRate = baselineStats.ewma_rate_mean ?? 0.45;
-  const stdRate = baselineStats.ewma_rate_std ?? 0.12;
+  // Query genuine per-identity request rate series and EWMA baseline from backend
+  const { data: seriesData, isLoading } = useQuery({
+    queryKey: ["identity_series", identityId],
+    queryFn: () => api.getIdentitySeries(identityId),
+    refetchInterval: 3000,
+  });
 
-  // Mock / Synthetic time series demonstrating baseline normal band vs observed
-  const timeSeriesData = [
-    { time: "10:00", observed: meanRate * 0.9, baseline_mean: meanRate, upper_band: meanRate + 2 * stdRate },
-    { time: "10:05", observed: meanRate * 1.1, baseline_mean: meanRate, upper_band: meanRate + 2 * stdRate },
-    { time: "10:10", observed: meanRate * 0.95, baseline_mean: meanRate, upper_band: meanRate + 2 * stdRate },
-    { time: "10:15", observed: isControlledTarget ? 7.8 : meanRate * 1.05, baseline_mean: meanRate, upper_band: meanRate + 2 * stdRate },
-    { time: "10:20", observed: isControlledTarget ? 8.4 : meanRate * 0.88, baseline_mean: meanRate, upper_band: meanRate + 2 * stdRate },
-  ];
+  const meanRate = seriesData?.baseline_mean ?? baselineStats.ewma_rate_mean;
+  const stdRate = seriesData?.baseline_std ?? baselineStats.ewma_rate_std;
+  const maturity = seriesData?.baseline_maturity ?? baselineStats.baseline_maturity;
+  const maturityState = seriesData?.maturity_state ?? baselineStats.maturity_state ?? "COLD_START";
+  const rawSeries = seriesData?.series || [];
+
+  const chartData = useMemo(() => {
+    return rawSeries.map((p: any) => ({
+      time: p.time || (p.timestamp ? new Date(p.timestamp).toLocaleTimeString([], { hour12: false }) : "--"),
+      observed: p.observed ?? p.request_rate ?? 0,
+      baseline_mean: p.baseline_mean ?? meanRate ?? 0,
+      upper_band: p.upper_band ?? (meanRate != null && stdRate != null ? meanRate + 2 * stdRate : 0),
+    }));
+  }, [rawSeries, meanRate, stdRate]);
 
   return (
     <div className={`space-y-5 ${className}`}>
@@ -82,18 +82,10 @@ export function IdentityDetailView({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
-                {alias || identityId}
-              </h2>
-              {isControlledTarget && (
-                <Badge variant="danger" size="sm">
-                  Active Attack Target
-                </Badge>
-              )}
+              <h2 className="text-base font-bold text-[var(--text-primary)]">{alias || identityId}</h2>
+              {isControlledTarget && <Badge variant="danger" size="sm">Active Attack Target</Badge>}
             </div>
-            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
-              Device Identifier: {identityId}
-            </div>
+            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">Device Identifier: {identityId}</div>
           </div>
         </div>
 
@@ -117,79 +109,45 @@ export function IdentityDetailView({
               Observed Traffic vs Adaptive EWMA Baseline Band
             </CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Tolerance envelope: Mean ({meanRate.toFixed(2)} req/s) ± 2σ ({stdRate.toFixed(2)})
+              Tolerance envelope: Mean ({meanRate != null ? `${meanRate.toFixed(2)} req/s` : "No data yet"}) ± 2σ (
+              {stdRate != null ? stdRate.toFixed(2) : "--"})
             </p>
           </div>
-          <Badge variant={maturity >= 0.8 ? "success" : "warning"} size="sm">
-            {baselineStats.maturity_state || "MATURE"} ({maturityPct}%)
+          <Badge variant={maturity && maturity >= 0.75 ? "success" : "neutral"} size="sm">
+            {maturityState} {maturity != null ? `(${Math.round(maturity * 100)}%)` : ""}
           </Badge>
         </CardHeader>
 
         <CardContent className="pt-4">
-          <div className="h-[220px] w-full">
-            <TimeSeriesChart
-              data={timeSeriesData}
-              xAxisKey="time"
-              series={[
-                { key: "observed", name: "Observed Request Rate", color: isControlledTarget ? "#f43f5e" : "#fe9a00" },
-                { key: "upper_band", name: "Upper Normal Threshold (+2σ)", color: "#94a3b8" },
-                { key: "baseline_mean", name: "Learned Mean Baseline", color: "#64748b" },
-              ]}
-              height={220}
-            />
-          </div>
+          {isLoading ? (
+            <div className="h-[220px] flex items-center justify-center text-xs text-[var(--text-muted)]">
+              Loading identity timeseries...
+            </div>
+          ) : chartData.length > 0 ? (
+            <div className="h-[220px] w-full">
+              <TimeSeriesChart
+                data={chartData}
+                xAxisKey="time"
+                series={[
+                  { key: "observed", name: "Observed Request Rate", color: isControlledTarget ? "#f43f5e" : "#fe9a00" },
+                  { key: "upper_band", name: "Upper Normal Threshold (+2σ)", color: "#94a3b8" },
+                  { key: "baseline_mean", name: "Learned Mean Baseline", color: "#64748b" },
+                ]}
+                height={220}
+              />
+            </div>
+          ) : (
+            <div className="h-[180px] flex items-center justify-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-lg">
+              No data yet (No telemetry recorded for this identity)
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Assessment History & Fingerprint */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Multilayer Assessment */}
-        <Card>
-          <CardHeader className="pb-3 border-b border-[var(--border-subtle)] flex flex-row items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[var(--accent)]" />
-              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Detection Fusion Assessment
-              </CardTitle>
-            </div>
-            <SeverityBadge
-              severity={(assessment.threat_level || (isControlledTarget ? "HIGH" : "LOW")) as IncidentSeverity}
-              size="sm"
-            />
-          </CardHeader>
+        <IdentityAssessmentCard assessment={assessment} isControlledTarget={isControlledTarget} />
 
-          <CardContent className="pt-3 space-y-3 font-mono text-xs">
-            <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle)]">
-              <span className="text-[var(--text-muted)]">Fused Threat Score</span>
-              <span className="font-bold text-[var(--text-primary)]">
-                {(assessment.fused_score ?? (isControlledTarget ? 0.88 : 0.04)).toFixed(2)} / 1.00
-              </span>
-            </div>
-
-            <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle)]">
-              <span className="text-[var(--text-muted)]">Supervised LightGBM Probability</span>
-              <span className="text-[var(--text-primary)]">
-                {(assessment.supervised_prob ?? (isControlledTarget ? 0.94 : 0.02)).toFixed(2)}
-              </span>
-            </div>
-
-            <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle)]">
-              <span className="text-[var(--text-muted)]">Unsupervised Anomaly Distance</span>
-              <span className="text-[var(--text-primary)]">
-                {(assessment.unsupervised_score ?? (isControlledTarget ? 0.82 : 0.05)).toFixed(2)}
-              </span>
-            </div>
-
-            <div className="flex justify-between py-1.5">
-              <span className="text-[var(--text-muted)]">Conformal Classification</span>
-              <Badge variant={isControlledTarget ? "danger" : "success"} size="sm">
-                {assessment.conformal_status || (isControlledTarget ? "ATTACK" : "NORMAL")}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Client Fingerprint & Metadata */}
         <Card>
           <CardHeader className="pb-3 border-b border-[var(--border-subtle)] flex flex-row items-center justify-between">
             <div className="flex items-center gap-2">
@@ -198,27 +156,18 @@ export function IdentityDetailView({
                 Device Fingerprint
               </CardTitle>
             </div>
-            <span className="text-[11px] text-emerald-400 font-mono">Authenticated</span>
+            <span className="text-[11px] text-[var(--accent)] font-mono">Enrolled</span>
           </CardHeader>
-
           <CardContent className="pt-3 space-y-2.5 text-xs font-mono">
             <div>
-              <span className="text-[var(--text-muted)] text-[11px]">User-Agent:</span>
-              <div className="p-1.5 rounded bg-[var(--surface-2)] text-[11px] text-slate-300 truncate mt-0.5">
-                Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0
+              <span className="text-[var(--text-muted)] text-[11px]">Identity ID:</span>
+              <div className="p-1.5 rounded bg-[var(--surface-2)] text-[11px] text-[var(--text-primary)] truncate mt-0.5">
+                {identityId}
               </div>
             </div>
-
-            <div>
-              <span className="text-[var(--text-muted)] text-[11px]">Hardware Canvas Token:</span>
-              <div className="p-1.5 rounded bg-[var(--surface-2)] text-[11px] text-slate-300 font-mono mt-0.5 truncate">
-                fp_9b2e88a104c93f001188d
-              </div>
-            </div>
-
             <div className="flex justify-between text-xs pt-1">
-              <span className="text-[var(--text-muted)]">Network Gateway:</span>
-              <span className="text-[var(--text-primary)]">127.0.0.1 (Loopback/LAN)</span>
+              <span className="text-[var(--text-muted)]">Telemetry Status:</span>
+              <span className="text-[var(--text-primary)]">{rawSeries.length > 0 ? "Active Telemetry" : "Idle"}</span>
             </div>
           </CardContent>
         </Card>
@@ -231,7 +180,6 @@ export function IdentityDetailView({
             Linked Security Incidents ({linkedAlerts.length})
           </CardTitle>
         </CardHeader>
-
         <CardContent className="p-0">
           {linkedAlerts.length === 0 ? (
             <div className="py-6 text-center text-xs text-[var(--text-muted)]">
@@ -242,23 +190,16 @@ export function IdentityDetailView({
               {linkedAlerts.map((a) => {
                 const aId = a.alert_id || a.id || "";
                 return (
-                  <div
-                    key={aId}
-                    className="p-3 hover:bg-[var(--surface-2)] transition-colors flex items-center justify-between text-xs font-mono"
-                  >
+                  <div key={aId} className="p-3 hover:bg-[var(--surface-2)] transition-colors flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2">
                       <SeverityBadge severity={(a.severity || "HIGH") as IncidentSeverity} size="sm" />
                       <span className="font-sans font-semibold text-[var(--text-primary)]">
                         {a.title || `Incident ${aId.slice(0, 8)}`}
                       </span>
                     </div>
-
                     <div className="flex items-center gap-3">
                       <span className="text-[var(--text-muted)]">{a.timestamp || "Recent"}</span>
-                      <Link
-                        to={`/alerts/${encodeURIComponent(aId)}`}
-                        className="text-[var(--accent)] hover:underline inline-flex items-center gap-1 font-sans font-medium"
-                      >
+                      <Link to={`/alerts/${encodeURIComponent(aId)}`} className="text-[var(--accent)] hover:underline inline-flex items-center gap-1 font-sans font-medium">
                         <span>View</span>
                         <ExternalLink className="w-3 h-3" />
                       </Link>

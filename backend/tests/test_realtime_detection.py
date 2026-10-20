@@ -32,6 +32,7 @@ def client():
 
 def _setup_active_session_and_participant(client: TestClient, alias: str = "Maya"):
     """Helper to ensure room is open and enroll participant."""
+    unique_alias = f"{alias}_{int(time.time() * 1000) % 100000}"
     # 1. Reset / setup session
     sess_res = client.get("/api/v1/sessions/current")
     sess_data = sess_res.json()
@@ -60,13 +61,14 @@ def _setup_active_session_and_participant(client: TestClient, alias: str = "Maya
     # 2. Join participant
     join_res = client.post(
         "/api/v1/sessions/join",
-        json={"join_code": room_code, "alias": alias, "device_fingerprint": f"fp_{alias.lower()}"},
+        json={"join_code": room_code, "alias": unique_alias, "device_fingerprint": f"fp_{unique_alias.lower()}"},
     )
     assert join_res.status_code == 200, f"Join failed: {join_res.text}"
     part_data = join_res.json()
     token = part_data["token"]
     participant = part_data
     return token, participant
+
 
 
 def test_rule_thresholds_at_boundary():
@@ -213,9 +215,10 @@ def test_realtime_detection_integration_flow(client: TestClient):
         # 4. Assert attack.started arrived with proper participant attribution
         assert started_event is not None, f"Expected attack.started event. Received: {events_received}"
         data = started_event.get("data", {})
-        assert data.get("participant", {}).get("alias") == "Maya"
+        assert data.get("participant", {}).get("alias", "").startswith("Maya")
         assert "Device-" in data.get("participant", {}).get("device_id", "")
         assert data.get("scenario") == "burst_dos"
+
 
 
 def test_run_below_threshold_status():

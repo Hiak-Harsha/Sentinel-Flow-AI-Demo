@@ -89,6 +89,9 @@ def test_full_phase_transition_lifecycle(client: TestClient, operator_token: str
     res_forbidden = client.post("/api/v1/operator/session/phase", json={"phase": "LOBBY"}, headers=part_headers)
     assert res_forbidden.status_code == 403
 
+    # Clean up: restore EXERCISE_OPEN for subsequent tests in suite
+    client.post("/api/v1/operator/session/phase", json={"phase": "EXERCISE_OPEN"}, headers=op_headers)
+
 
 def test_attack_authorization_phase_gating(client: TestClient, operator_token: str, participant_token: str):
     """Test attack routes are strictly locked (423 Locked) outside EXERCISE_OPEN."""
@@ -165,3 +168,7 @@ def test_websocket_broadcasts_session_phase_changed(client: TestClient, operator
             except Exception:
                 break
         assert received, "WebSocket did not receive session.phase_changed event within deadline"
+
+        # Restore EXERCISE_OPEN
+        client.post("/api/v1/operator/session/phase", json={"phase": "EXERCISE_OPEN"}, headers=op_headers)
+

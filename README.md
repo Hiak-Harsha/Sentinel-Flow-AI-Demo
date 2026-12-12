@@ -344,3 +344,9 @@ npm run build
   * Moustafa, N., & Slay, J. (2015). *UNSW-NB15: A comprehensive data set for network intrusion detection systems.*
   * MITRE ATT&CK Matrix for Enterprise (Techniques: `T1110`, `T1046`, `T1499`, `T1190`, `T1595`).
   * Niculescu-Mizil, A., & Caruana, R. (2005). *Predicting good probabilities with supervised learning.* ICML.
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
